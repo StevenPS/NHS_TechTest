@@ -1,15 +1,18 @@
 using ClinicSpace.Domain.Auth;
 using ClinicSpace.Domain.Health;
 using ClinicSpace.Domain.Locations;
+using ClinicSpace.Domain.Requests;
 using ClinicSpace.Infrastructure.Health;
 using ClinicSpace.Infrastructure.Identity;
 using ClinicSpace.Infrastructure.Locations;
 using ClinicSpace.Infrastructure.Persistence;
+using ClinicSpace.Infrastructure.Requests;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ClinicSpace.Infrastructure;
 
@@ -22,14 +25,20 @@ public static class DependencyInjection
     {
         // The connection string is resolved lazily so test hosts can swap the provider
         // without needing a SQL Server connection string.
-        services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(
-                configuration.GetConnectionString(ConnectionStringName)
-                ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is not configured.")));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<AuditInterceptor>();
+
+        services.AddDbContext<AppDbContext>((provider, options) =>
+            options
+                .UseSqlServer(
+                    configuration.GetConnectionString(ConnectionStringName)
+                    ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is not configured."))
+                .AddInterceptors(provider.GetRequiredService<AuditInterceptor>()));
 
         services.AddScoped<IHealthService, HealthService>();
         services.AddScoped<ILocationService, LocationService>();
         services.AddScoped<LocationDevDataSeeder>();
+        services.AddScoped<IRequestService, RequestService>();
 
         services.AddClinicSpaceIdentity();
 

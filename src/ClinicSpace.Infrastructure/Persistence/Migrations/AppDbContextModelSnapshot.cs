@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129104935_AddLocations";
+    public override string LastMigrationId => "20261129120357_AddClinicalSpaceRequests";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -94,6 +94,79 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Sites");
+            });
+
+        modelBuilder.Entity("ClinicSpace.Domain.Requests.ClinicalSpaceRequest", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("AdditionalRequirements")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("BudgetHolderEmail")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.Property<string>("BudgetHolderName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("BuildingId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("ClinicalCouchRequired")
+                    .HasColumnType("bit");
+
+                b.Property<Guid>("ConcurrencyStamp")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("CostCode")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset>("End")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("RequesterId")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<bool>("SinkRequired")
+                    .HasColumnType("bit");
+
+                b.Property<DateTimeOffset>("Start")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<DateTimeOffset>("TermsAcceptedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BuildingId");
+
+                b.HasIndex("RequesterId");
+
+                b.HasIndex("Status");
+
+                b.ToTable("ClinicalSpaceRequests");
             });
 
         modelBuilder.Entity("ClinicSpace.Infrastructure.Identity.AppUser", b =>
@@ -313,6 +386,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("ClinicSpace.Domain.Locations.Region", null)
                     .WithMany("Sites")
                     .HasForeignKey("RegionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ClinicSpace.Domain.Requests.ClinicalSpaceRequest", b =>
+            {
+                b.HasOne("ClinicSpace.Domain.Locations.Building", null)
+                    .WithMany()
+                    .HasForeignKey("BuildingId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("ClinicSpace.Infrastructure.Identity.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("RequesterId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

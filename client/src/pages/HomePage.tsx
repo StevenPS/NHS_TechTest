@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../api/client'
 import { getHealth } from '../api/health'
+import { Link } from 'react-router'
 import { useAuth } from '../auth/authContext'
-import { LocationPicker } from '../components/LocationPicker'
-import { emptyLocation, type LocationSelection } from '../components/locationSelection'
 
 type HealthState =
   | { kind: 'loading' }
@@ -13,7 +12,6 @@ type HealthState =
 export function HomePage() {
   const { state } = useAuth()
   const [health, setHealth] = useState<HealthState>({ kind: 'loading' })
-  const [location, setLocation] = useState<LocationSelection>(emptyLocation)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -42,6 +40,15 @@ export function HomePage() {
           : 'You can request clinical space and track the status of your requests.'}
       </p>
 
+      {user.role === 'Requester' && (
+        <Link
+          to="/requests/new"
+          className="mb-8 inline-block rounded bg-nhs-green px-5 py-2 font-semibold text-white no-underline shadow-[0_4px_0_#00401e] hover:bg-[#00662f]"
+        >
+          Request clinical space
+        </Link>
+      )}
+
       <section aria-labelledby="system-status-heading" className="rounded border border-slate-200 bg-white p-4">
         <h2 id="system-status-heading" className="mb-2 text-lg font-semibold">
           System status
@@ -55,14 +62,6 @@ export function HomePage() {
             <span className="font-medium text-nhs-red">API unavailable: {health.message}</span>
           )}
         </p>
-      </section>
-
-      {/* Temporary: shows the picker working until it moves into the request form in Step 3. */}
-      <section aria-labelledby="locations-heading" className="mt-6 rounded border border-slate-200 bg-white p-4">
-        <h2 id="locations-heading" className="mb-4 text-lg font-semibold">
-          Locations
-        </h2>
-        <LocationPicker value={location} onChange={setLocation} />
       </section>
     </>
   )

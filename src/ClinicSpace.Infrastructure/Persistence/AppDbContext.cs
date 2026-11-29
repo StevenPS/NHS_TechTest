@@ -1,4 +1,5 @@
 using ClinicSpace.Domain.Locations;
+using ClinicSpace.Domain.Requests;
 using ClinicSpace.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Site> Sites => Set<Site>();
 
     public DbSet<Building> Buildings => Set<Building>();
+
+    public DbSet<ClinicalSpaceRequest> Requests => Set<ClinicalSpaceRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -41,6 +44,27 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             building.HasIndex(b => new { b.SiteId, b.Name }).IsUnique();
             building.HasOne<Site>().WithMany(s => s.Buildings).HasForeignKey(b => b.SiteId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ClinicalSpaceRequest>(request =>
+        {
+            request.ToTable("ClinicalSpaceRequests");
+            request.Property(r => r.RequesterId).IsRequired();
+            request.Property(r => r.CostCode).IsRequired().HasMaxLength(ClinicalSpaceRequest.CostCodeMaxLength);
+            request.Property(r => r.BudgetHolderName).IsRequired()
+                .HasMaxLength(ClinicalSpaceRequest.BudgetHolderNameMaxLength);
+            request.Property(r => r.BudgetHolderEmail).IsRequired()
+                .HasMaxLength(ClinicalSpaceRequest.BudgetHolderEmailMaxLength);
+            request.Property(r => r.AdditionalRequirements)
+                .HasMaxLength(ClinicalSpaceRequest.AdditionalRequirementsMaxLength);
+            request.Property(r => r.ConcurrencyStamp).IsConcurrencyToken();
+
+            request.HasOne<AppUser>().WithMany().HasForeignKey(r => r.RequesterId)
+                .OnDelete(DeleteBehavior.Restrict);
+            request.HasOne<Building>().WithMany().HasForeignKey(r => r.BuildingId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            request.HasIndex(r => r.Status);
         });
     }
 }
