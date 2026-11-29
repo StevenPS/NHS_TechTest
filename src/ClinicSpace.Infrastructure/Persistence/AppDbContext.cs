@@ -1,4 +1,5 @@
 using ClinicSpace.Domain.Locations;
+using ClinicSpace.Domain.Requests;
 using ClinicSpace.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Site> Sites => Set<Site>();
 
     public DbSet<Building> Buildings => Set<Building>();
+
+    public DbSet<ClinicalSpaceRequest> Requests => Set<ClinicalSpaceRequest>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

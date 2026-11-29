@@ -1,0 +1,270 @@
+using ClinicSpace.Domain.Common;
+using ClinicSpace.Domain.Locations;
+using ClinicSpace.Domain.Requests;
+using ClinicSpace.Infrastructure.Identity;
+using ClinicSpace.Infrastructure.Requests;
+using ClinicSpace.Infrastructure.Tests.TestSupport;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Time.Testing;
+
+namespace ClinicSpace.Infrastructure.Tests.Requests;
+
+public sealed class RequestServiceTests : IDisposable
+{
+    private const int UnknownBuildingId = 999_999;
+
+    private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+
+    private readonly FakeTimeProvider _time = new(Now);
+    private readonly SqliteTestDatabase _database;
+    private readonly AppUser _requester = NewUser("riley.green@example.nhs.uk", "Riley Green");
+    private readonly AppUser _otherUser = NewUser("alex.evans@example.nhs.uk", "Alex Evans");
+    private readonly Building _building = new() { Name = "Elm House" };
+
+    public RequestServiceTests()
+    {
+        _database = new SqliteTestDatabase(_time);
+
+        using var context = _database.CreateContext();
+        context.Users.AddRange(_requester, _otherUser);
+        context.Regions.Add(new Region
+        {
+            Name = "North",
+            Sites = [new Site { Name = "York", Buildings = [_building] }],
+        });
+        context.SaveChanges();
+    }
+
+    public void Dispose() => _database.Dispose();
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_PersistsItAsSubmitted()
+    {
+        var dto = ValidDto() with
+        {
+            SinkRequired = true,
+            ClinicalCouchRequired = false,
+            AdditionalRequirements = "Wheelchair access",
+        };
+
+        var result = await CreateAsync(_requester.Id, dto);
+
+        Assert.True(result.Succeeded);
+        var saved = await FindAsync(result.Value);
+        Assert.Equal(RequestStatus.Submitted, saved.Status);
+        Assert.Equal(dto.CostCode, saved.CostCode);
+        Assert.Equal(dto.BudgetHolderName, saved.BudgetHolderName);
+        Assert.Equal(dto.BudgetHolderEmail, saved.BudgetHolderEmail);
+        Assert.Equal(_building.Id, saved.BuildingId);
+        Assert.Equal(dto.Start, saved.Start);
+        Assert.Equal(dto.End, saved.End);
+        Assert.True(saved.SinkRequired);
+        Assert.False(saved.ClinicalCouchRequired);
+        Assert.Equal("Wheelchair access", saved.AdditionalRequirements);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_StampsCreatedAtAndTermsAcceptedAtWithTheCurrentTime()
+    {
+        var result = await CreateAsync(_requester.Id, ValidDto());
+
+        var saved = await FindAsync(result.Value);
+        Assert.Equal(Now, saved.CreatedAt);
+        Assert.Equal(Now, saved.TermsAcceptedAt);
+        Assert.Null(saved.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task CreateAsync_SetsTheRequesterToTheCurrentUser()
+    {
+        // CreateRequestDto has no requester field, so the only source is the id the caller
+        // passes in from the signed-in user.
+        var result = await CreateAsync(_otherUser.Id, ValidDto());
+
+        var saved = await FindAsync(result.Value);
+        Assert.Equal(_otherUser.Id, saved.RequesterId);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-60)]
+    public async Task CreateAsync_EndNotAfterStart_IsRejected(int endMinutesAfterStart)
+    {
+        var dto = ValidDto();
+        dto = dto with { End = dto.Start.AddMinutes(endMinutesAfterStart) };
+
+        var result = await CreateAsync(_requester.Id, dto);
+
+        AssertRejectedOnlyFor(result, nameof(CreateRequestDto.End));
+        await AssertNothingSavedAsync();
+    }
+
+    [Fact]
+    public async Task CreateAsync_StartInThePast_IsRejected()
+    {
+        var dto = ValidDto() with { Start = Now.AddMinutes(-1), End = Now.AddHours(1) };
+
+        var result = await CreateAsync(_requester.Id, dto);
+
+        AssertRejectedOnlyFor(result, nameof(CreateRequestDto.Start));
+        await AssertNothingSavedAsync();
+    }
+
+    [Fact]
+    public async Task CreateAsync_StartInThePast_UsesTheInjectedClock()
+    {
+        var dto = ValidDto();
+        _time.SetUtcNow(dto.Start.AddMinutes(1));
+
+        var result = await CreateAsync(_requester.Id, dto);
+
+        AssertRejectedOnlyFor(result, nameof(CreateRequestDto.Start));
+    }
+
+    [Fact]
+    public async Task CreateAsync_UnknownBuilding_IsRejected()
+    {
+        var result = await CreateAsync(_requester.Id, ValidDto() with { BuildingId = UnknownBuildingId });
+
+        AssertRejectedOnlyFor(result, nameof(CreateRequestDto.BuildingId));
+        await AssertNothingSavedAsync();
+    }
+
+    [Fact]
+    public async Task CreateAsync_TermsNotAccepted_IsRejected()
+    {
+        var result = await CreateAsync(_requester.Id, ValidDto() with { TermsAccepted = false });
+
+        AssertRejectedOnlyFor(result, nameof(CreateRequestDto.TermsAccepted));
+        await AssertNothingSavedAsync();
+    }
+
+    [Theory]
+    [InlineData("not-an-email")]
+    [InlineData("@example.nhs.uk")]
+    [InlineData("budget.holder@")]
+    [InlineData("budget@holder@example.nhs.uk")]
+    public async Task CreateAsync_InvalidBudgetHolderEmail_IsRejected(string email)
+    {
+        var result = await CreateAsync(_requester.Id, ValidDto() with { BudgetHolderEmail = email });
+
+        AssertRejectedOnlyFor(result, nameof(CreateRequestDto.BudgetHolderEmail));
+        await AssertNothingSavedAsync();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CreateAsync_MissingCostCode_IsRejected(string? value)
+    {
+        var result = await CreateAsync(_requester.Id, ValidDto() with { CostCode = value });
+
+        AssertRejectedOnlyFor(result, nameof(CreateRequestDto.CostCode));
+        await AssertNothingSavedAsync();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CreateAsync_MissingBudgetHolderName_IsRejected(string? value)
+    {
+        var result = await CreateAsync(_requester.Id, ValidDto() with { BudgetHolderName = value });
+
+        AssertRejectedOnlyFor(result, nameof(CreateRequestDto.BudgetHolderName));
+        await AssertNothingSavedAsync();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CreateAsync_MissingBudgetHolderEmail_IsRejected(string? value)
+    {
+        var result = await CreateAsync(_requester.Id, ValidDto() with { BudgetHolderEmail = value });
+
+        AssertRejectedOnlyFor(result, nameof(CreateRequestDto.BudgetHolderEmail));
+        await AssertNothingSavedAsync();
+    }
+
+    [Fact]
+    public async Task CreateAsync_SeveralInvalidFields_ReturnsAnErrorForEachField()
+    {
+        var dto = new CreateRequestDto
+        {
+            CostCode = "",
+            BudgetHolderName = "",
+            BudgetHolderEmail = "not-an-email",
+            BuildingId = UnknownBuildingId,
+            Start = Now.AddHours(-2),
+            End = Now.AddHours(-3),
+            TermsAccepted = false,
+        };
+
+        var result = await CreateAsync(_requester.Id, dto);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(
+            new[]
+            {
+                nameof(CreateRequestDto.BudgetHolderEmail),
+                nameof(CreateRequestDto.BudgetHolderName),
+                nameof(CreateRequestDto.BuildingId),
+                nameof(CreateRequestDto.CostCode),
+                nameof(CreateRequestDto.End),
+                nameof(CreateRequestDto.Start),
+                nameof(CreateRequestDto.TermsAccepted),
+            },
+            result.Errors.Keys.Order());
+        Assert.All(result.Errors.Values, messages => Assert.NotEmpty(messages));
+        await AssertNothingSavedAsync();
+    }
+
+    private CreateRequestDto ValidDto() => new()
+    {
+        CostCode = "CC-1234",
+        BudgetHolderName = "Pat Jones",
+        BudgetHolderEmail = "pat.jones@example.nhs.uk",
+        BuildingId = _building.Id,
+        Start = Now.AddDays(7),
+        End = Now.AddDays(7).AddHours(3),
+        TermsAccepted = true,
+    };
+
+    private async Task<Result<int>> CreateAsync(string requesterId, CreateRequestDto dto)
+    {
+        await using var context = _database.CreateContext();
+        return await new RequestService(context, _time)
+            .CreateAsync(requesterId, dto, TestContext.Current.CancellationToken);
+    }
+
+    private async Task<ClinicalSpaceRequest> FindAsync(int id)
+    {
+        await using var context = _database.CreateContext();
+        return await context.Requests.SingleAsync(r => r.Id == id, TestContext.Current.CancellationToken);
+    }
+
+    private async Task AssertNothingSavedAsync()
+    {
+        await using var context = _database.CreateContext();
+        Assert.False(await context.Requests.AnyAsync(TestContext.Current.CancellationToken));
+    }
+
+    private static void AssertRejectedOnlyFor(Result<int> result, string field)
+    {
+        Assert.False(result.Succeeded);
+        var (key, messages) = Assert.Single(result.Errors);
+        Assert.Equal(field, key);
+        Assert.NotEmpty(messages);
+    }
+
+    private static AppUser NewUser(string email, string fullName) => new()
+    {
+        UserName = email,
+        NormalizedUserName = email.ToUpperInvariant(),
+        Email = email,
+        NormalizedEmail = email.ToUpperInvariant(),
+        FullName = fullName,
+    };
+}
