@@ -3,11 +3,10 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/authContext'
 import { safeReturnUrl } from '../auth/returnUrl'
+import { EMAIL_PATTERN } from '../forms/validation'
 
 type Field = 'email' | 'password'
 type FieldErrors = Partial<Record<Field, string>>
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function validate(email: string, password: string): FieldErrors {
   const errors: FieldErrors = {}

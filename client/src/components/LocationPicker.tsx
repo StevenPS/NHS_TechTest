@@ -96,20 +96,33 @@ interface LocationPickerProps {
   onChange: (value: LocationSelection) => void
   /** Prefix for the select ids, so a page can hold more than one picker. */
   idPrefix?: string
+  /** Shows the legend instead of keeping it for screen readers only. */
+  showLegend?: boolean
+  /** A validation message for the location as a whole, shown above the selects. */
+  error?: string
 }
 
 /**
  * Three dependent selects: Region → Site → Building. Choosing a parent clears its children;
  * a child stays disabled until its parent is chosen and its options have loaded.
  */
-export function LocationPicker({ value, onChange, idPrefix = 'location' }: LocationPickerProps) {
+export function LocationPicker({ value, onChange, idPrefix = 'location', showLegend = false, error }: LocationPickerProps) {
   const regions = useOptions(locationPaths.regions)
   const sites = useOptions(value.regionId === null ? null : locationPaths.sites(value.regionId))
   const buildings = useOptions(value.siteId === null ? null : locationPaths.buildings(value.siteId))
+  const errorId = `${idPrefix}-error`
 
   return (
-    <fieldset className="space-y-4">
-      <legend className="sr-only">Location</legend>
+    <fieldset
+      aria-describedby={error ? errorId : undefined}
+      className={['space-y-4', error ? 'border-l-4 border-nhs-red pl-4' : ''].join(' ')}
+    >
+      <legend className={showLegend ? 'mb-2 text-lg font-semibold' : 'sr-only'}>Location</legend>
+      {error && (
+        <p id={errorId} className="font-semibold text-nhs-red">
+          <span className="sr-only">Error:</span> {error}
+        </p>
+      )}
       <LocationSelect
         id={`${idPrefix}-region`}
         label="Region"
