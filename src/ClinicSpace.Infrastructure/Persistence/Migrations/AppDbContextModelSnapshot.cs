@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261127165406_AddUserFullName";
+    public override string LastMigrationId => "20261129104935_AddLocations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,75 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("ClinicSpace.Domain.Locations.Building", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("SiteId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SiteId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Buildings");
+            });
+
+        modelBuilder.Entity("ClinicSpace.Domain.Locations.Region", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("Regions");
+            });
+
+        modelBuilder.Entity("ClinicSpace.Domain.Locations.Site", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int>("RegionId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RegionId", "Name")
+                    .IsUnique();
+
+                b.ToTable("Sites");
+            });
 
         modelBuilder.Entity("ClinicSpace.Infrastructure.Identity.AppUser", b =>
             {
@@ -230,6 +299,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AspNetUserTokens");
             });
 
+        modelBuilder.Entity("ClinicSpace.Domain.Locations.Building", b =>
+            {
+                b.HasOne("ClinicSpace.Domain.Locations.Site", null)
+                    .WithMany("Buildings")
+                    .HasForeignKey("SiteId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ClinicSpace.Domain.Locations.Site", b =>
+            {
+                b.HasOne("ClinicSpace.Domain.Locations.Region", null)
+                    .WithMany("Sites")
+                    .HasForeignKey("RegionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -279,6 +366,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("ClinicSpace.Domain.Locations.Region", b =>
+            {
+                b.Navigation("Sites");
+            });
+
+        modelBuilder.Entity("ClinicSpace.Domain.Locations.Site", b =>
+            {
+                b.Navigation("Buildings");
             });
 #pragma warning restore 612, 618
     }
