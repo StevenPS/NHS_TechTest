@@ -1,7 +1,9 @@
 using ClinicSpace.Domain.Auth;
 using ClinicSpace.Domain.Health;
+using ClinicSpace.Domain.Locations;
 using ClinicSpace.Infrastructure.Health;
 using ClinicSpace.Infrastructure.Identity;
+using ClinicSpace.Infrastructure.Locations;
 using ClinicSpace.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -26,6 +28,8 @@ public static class DependencyInjection
                 ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is not configured.")));
 
         services.AddScoped<IHealthService, HealthService>();
+        services.AddScoped<ILocationService, LocationService>();
+        services.AddScoped<LocationDevDataSeeder>();
 
         services.AddClinicSpaceIdentity();
 

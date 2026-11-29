@@ -1,6 +1,7 @@
 using ClinicSpace.Api.Controllers;
 using ClinicSpace.Infrastructure;
 using ClinicSpace.Infrastructure.Identity;
+using ClinicSpace.Infrastructure.Locations;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,6 +35,7 @@ if (app.Environment.IsDevelopment())
 
     using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<DevDataSeeder>().SeedAsync();
+    await scope.ServiceProvider.GetRequiredService<LocationDevDataSeeder>().SeedAsync();
 }
 
 app.UseHttpsRedirection();

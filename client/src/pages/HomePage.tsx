@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { ApiError } from '../api/client'
 import { getHealth } from '../api/health'
 import { useAuth } from '../auth/authContext'
+import { LocationPicker } from '../components/LocationPicker'
+import { emptyLocation, type LocationSelection } from '../components/locationSelection'
 
 type HealthState =
   | { kind: 'loading' }
@@ -11,6 +13,7 @@ type HealthState =
 export function HomePage() {
   const { state } = useAuth()
   const [health, setHealth] = useState<HealthState>({ kind: 'loading' })
+  const [location, setLocation] = useState<LocationSelection>(emptyLocation)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -52,6 +55,14 @@ export function HomePage() {
             <span className="font-medium text-nhs-red">API unavailable: {health.message}</span>
           )}
         </p>
+      </section>
+
+      {/* Temporary: shows the picker working until it moves into the request form in Step 3. */}
+      <section aria-labelledby="locations-heading" className="mt-6 rounded border border-slate-200 bg-white p-4">
+        <h2 id="locations-heading" className="mb-4 text-lg font-semibold">
+          Locations
+        </h2>
+        <LocationPicker value={location} onChange={setLocation} />
       </section>
     </>
   )
