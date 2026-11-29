@@ -30,8 +30,8 @@ public sealed class IdentityTestHost : IAsyncDisposable
         services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
         services.AddClinicSpaceIdentity();
 
-        // A fixed accessor: the default one stores the context in an AsyncLocal, which does not flow
-        // back out of async helpers that create the host.
+        // Providing a dummy HttpContext and alternative IAuthenticationService to mock
+        // and keep track of signing in/out
         var accessor = new FixedHttpContextAccessor();
         services.AddSingleton<IHttpContextAccessor>(accessor);
         services.RemoveAll<IAuthenticationService>();
