@@ -5,6 +5,11 @@ namespace ClinicSpace.Domain.Requests;
 /// <summary>A requester's request for clinical space in a building.</summary>
 public class ClinicalSpaceRequest : IAuditable
 {
+    public const int CostCodeMaxLength = 50;
+    public const int BudgetHolderNameMaxLength = 200;
+    public const int BudgetHolderEmailMaxLength = 256;
+    public const int AdditionalRequirementsMaxLength = 2000;
+
     public int Id { get; set; }
 
     /// <summary>The user who submitted the request (an AspNetUsers id).</summary>
@@ -36,5 +41,6 @@ public class ClinicalSpaceRequest : IAuditable
 
     public DateTimeOffset? UpdatedAt { get; set; }
 
-    public Guid ConcurrencyStamp { get; set; }
+    /// <summary>Optimistic concurrency token. Replace it with a new value whenever the request changes.</summary>
+    public Guid ConcurrencyStamp { get; set; } = Guid.NewGuid();
 }

@@ -188,6 +188,48 @@ public sealed class RequestServiceTests : IDisposable
         await AssertNothingSavedAsync();
     }
 
+    [Theory]
+    [InlineData(nameof(CreateRequestDto.CostCode))]
+    [InlineData(nameof(CreateRequestDto.BudgetHolderName))]
+    [InlineData(nameof(CreateRequestDto.BudgetHolderEmail))]
+    [InlineData(nameof(CreateRequestDto.AdditionalRequirements))]
+    public async Task CreateAsync_FieldLongerThanItsMaximum_IsRejected(string field)
+    {
+        var dto = field switch
+        {
+            nameof(CreateRequestDto.CostCode) =>
+                ValidDto() with { CostCode = new string('C', ClinicalSpaceRequest.CostCodeMaxLength + 1) },
+            nameof(CreateRequestDto.BudgetHolderName) =>
+                ValidDto() with { BudgetHolderName = new string('N', ClinicalSpaceRequest.BudgetHolderNameMaxLength + 1) },
+            nameof(CreateRequestDto.BudgetHolderEmail) =>
+                ValidDto() with { BudgetHolderEmail = EmailOfLength(ClinicalSpaceRequest.BudgetHolderEmailMaxLength + 1) },
+            nameof(CreateRequestDto.AdditionalRequirements) =>
+                ValidDto() with { AdditionalRequirements = new string('R', ClinicalSpaceRequest.AdditionalRequirementsMaxLength + 1) },
+            _ => throw new ArgumentOutOfRangeException(nameof(field)),
+        };
+
+        var result = await CreateAsync(_requester.Id, dto);
+
+        AssertRejectedOnlyFor(result, field);
+        await AssertNothingSavedAsync();
+    }
+
+    [Fact]
+    public async Task CreateAsync_FieldsAtTheirMaximumLength_AreAccepted()
+    {
+        var dto = ValidDto() with
+        {
+            CostCode = new string('C', ClinicalSpaceRequest.CostCodeMaxLength),
+            BudgetHolderName = new string('N', ClinicalSpaceRequest.BudgetHolderNameMaxLength),
+            BudgetHolderEmail = EmailOfLength(ClinicalSpaceRequest.BudgetHolderEmailMaxLength),
+            AdditionalRequirements = new string('R', ClinicalSpaceRequest.AdditionalRequirementsMaxLength),
+        };
+
+        var result = await CreateAsync(_requester.Id, dto);
+
+        Assert.True(result.Succeeded);
+    }
+
     [Fact]
     public async Task CreateAsync_SeveralInvalidFields_ReturnsAnErrorForEachField()
     {
@@ -257,6 +299,12 @@ public sealed class RequestServiceTests : IDisposable
         var (key, messages) = Assert.Single(result.Errors);
         Assert.Equal(field, key);
         Assert.NotEmpty(messages);
+    }
+
+    private static string EmailOfLength(int length)
+    {
+        const string domain = "@example.nhs.uk";
+        return new string('e', length - domain.Length) + domain;
     }
 
     private static AppUser NewUser(string email, string fullName) => new()
