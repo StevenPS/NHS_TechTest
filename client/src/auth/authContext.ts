@@ -3,7 +3,8 @@ import type { CurrentUser } from '../api/auth'
 
 export type AuthState =
   | { status: 'loading' }
-  | { status: 'anonymous' }
+  /** `sessionExpired` is true when the API stopped recognising a user who was signed in. */
+  | { status: 'anonymous'; sessionExpired?: boolean }
   | { status: 'authenticated'; user: CurrentUser }
 
 export interface AuthContextValue {

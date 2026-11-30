@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
 import { createRequest, requestLimits, type CreateRequestBody } from '../api/requests'
@@ -7,6 +7,7 @@ import { ErrorSummary, type SummaryError } from '../components/ErrorSummary'
 import { LocationPicker } from '../components/LocationPicker'
 import { emptyLocation, firstUnchosenSelectId, type LocationSelection } from '../components/locationSelection'
 import { isEmailAddress } from '../forms/validation'
+import { usePageTitle } from '../usePageTitle'
 
 const LOCATION_ID_PREFIX = 'location'
 
@@ -231,9 +232,7 @@ export function NewRequestPage() {
 
   const hasErrors = formError !== undefined || Object.keys(fieldErrors).length > 0
 
-  useEffect(() => {
-    document.title = `${hasErrors ? 'Error: ' : ''}New request - MPFT Clinic Space`
-  }, [hasErrors])
+  usePageTitle('New request', { error: hasErrors })
 
   // Rendered under <RequireAuth>, so the user is always known here.
   if (state.status !== 'authenticated') return null

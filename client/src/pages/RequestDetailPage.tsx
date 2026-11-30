@@ -5,8 +5,10 @@ import { decideRequest, requestPaths, type RequestDecision, type RequestDetail }
 import { useJson } from '../api/useJson'
 import { useAuth } from '../auth/authContext'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { DateTime } from '../components/DateTime'
 import { StatusBadge } from '../components/StatusBadge'
-import { formatDateTime, formatDateTimeRange } from '../format/dateTime'
+import { formatDateTimeRange } from '../format/dateTime'
+import { usePageTitle } from '../usePageTitle'
 
 const yesNo = (value: boolean) => (value ? 'Yes' : 'No')
 
@@ -30,6 +32,8 @@ function SummaryList({ heading, id, rows }: { heading: string; id: string; rows:
 }
 
 function NotFound() {
+  usePageTitle('Request not found')
+
   return (
     <>
       <h1 className="page-title mb-4">Request not found</h1>
@@ -171,7 +175,7 @@ function Detail({
           rows={[
             ['Outcome', request.status],
             ['Decided by', request.decidedByName ?? 'Unknown'],
-            ['Decided on', formatDateTime(request.decidedAt)],
+            ['Decided on', <DateTime key="decided" iso={request.decidedAt} />],
           ]}
         />
       )}
@@ -182,8 +186,6 @@ function Detail({
         rows={[
           ['Name', request.requesterName],
           ['Email', request.requesterEmail],
-          ['Submitted', formatDateTime(request.createdAt)],
-          ...(request.updatedAt ? ([['Last updated', formatDateTime(request.updatedAt)]] as [string, ReactNode][]) : []),
         ]}
       />
       <SummaryList
@@ -219,7 +221,23 @@ function Detail({
               <span className="text-slate-600">None</span>
             ),
           ],
-          ['Terms and conditions', `Accepted ${formatDateTime(request.termsAcceptedAt)}`],
+        ]}
+      />
+      {/* The audit trail: when the request was created and last changed, as recorded by the server. */}
+      <SummaryList
+        heading="History"
+        id="history-heading"
+        rows={[
+          ['Submitted', <DateTime key="created" iso={request.createdAt} />],
+          ['Terms and conditions accepted', <DateTime key="terms" iso={request.termsAcceptedAt} />],
+          [
+            'Last updated',
+            request.updatedAt ? (
+              <DateTime iso={request.updatedAt} />
+            ) : (
+              <span className="text-slate-600">Not changed since it was submitted</span>
+            ),
+          ],
         ]}
       />
     </>
@@ -244,10 +262,8 @@ function RequestDetailContent({ id, admin }: { id: number; admin: boolean }) {
     }
   }
 
-  useEffect(() => {
-    if (request.status === 'ready') document.title = `Request #${id} - MPFT Clinic Space`
-    else if (notFound) document.title = 'Request not found - MPFT Clinic Space'
-  }, [request.status, notFound, id])
+  // <NotFound> sets its own title.
+  usePageTitle(request.status === 'ready' ? `Request #${id}` : undefined)
 
   if (request.status === 'loading') {
     return (

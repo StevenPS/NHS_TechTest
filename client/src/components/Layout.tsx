@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/authContext'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -10,6 +11,21 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 export function Layout() {
   const { state, signOut } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+  const previousPathname = useRef(pathname)
+
+  // A client-side page change is silent to screen readers and leaves keyboard focus on the old link.
+  // Move focus to the new page's content, as a full page load would. Query string changes (the All
+  // requests filters) keep focus where it is. This runs after the new page's own effects, so a page
+  // must not focus anything as soon as it opens; pages only move focus in response to an action.
+  useEffect(() => {
+    if (previousPathname.current === pathname) return
+    previousPathname.current = pathname
+    // Without preventScroll the browser scrolls <main> to the top of the window, hiding the header.
+    // <ScrollRestoration> below handles where the page is scrolled to.
+    mainRef.current?.focus({ preventScroll: true })
+  }, [pathname])
 
   async function handleSignOut() {
     try {
@@ -21,6 +37,8 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+      {/* New pages open at the top; Back and Forward return to where the user was. */}
+      <ScrollRestoration />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:bg-nhs-yellow focus:px-3 focus:py-2 focus:text-slate-900"
@@ -81,7 +99,7 @@ export function Layout() {
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 focus:outline-none">
+      <main ref={mainRef} id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 focus:outline-none">
         <Outlet />
       </main>
 

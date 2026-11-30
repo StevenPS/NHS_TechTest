@@ -29,6 +29,22 @@ async function readProblem(response: Response): Promise<ProblemDetails | undefin
   }
 }
 
+let onUnauthorized: (() => void) | undefined
+
+/**
+ * Registers what to do when the API answers 401 to a signed-in call, e.g. because the session cookie
+ * expired. The sign-in, sign-out and current-user endpoints are left out: a 401 there is expected.
+ */
+export function setUnauthorizedHandler(handler: (() => void) | undefined): void {
+  onUnauthorized = handler
+}
+
+/** Builds the error for a failed response, reporting an unexpected 401 first. */
+async function toApiError(path: string, response: Response): Promise<ApiError> {
+  if (response.status === 401 && !path.startsWith('/api/auth/')) onUnauthorized?.()
+  return new ApiError(response.status, await readProblem(response))
+}
+
 /** Cookie the API sets with a fresh antiforgery token (`GET /api/auth/antiforgery`). */
 const ANTIFORGERY_COOKIE = 'XSRF-TOKEN'
 /** Header the API checks on every POST/PUT/PATCH/DELETE. */
@@ -78,7 +94,7 @@ export async function sendJson<T = void>(
   })
 
   if (!response.ok) {
-    throw new ApiError(response.status, await readProblem(response))
+    throw await toApiError(path, response)
   }
 
   return (response.status === 204 ? undefined : await response.json()) as T
@@ -93,7 +109,7 @@ export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T>
   })
 
   if (!response.ok) {
-    throw new ApiError(response.status, await readProblem(response))
+    throw await toApiError(path, response)
   }
 
   return (await response.json()) as T

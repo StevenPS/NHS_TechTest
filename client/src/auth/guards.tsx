@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import type { Role } from '../api/auth'
+import { usePageTitle } from '../usePageTitle'
 import { useAuth } from './authContext'
 
 function Loading() {
@@ -33,14 +34,23 @@ export function RequireRole({ roles, children }: { roles: readonly Role[]; child
 
   if (state.status !== 'authenticated') return <Loading />
 
-  if (!roles.includes(state.user.role)) {
-    return (
-      <>
-        <h1 className="page-title mb-4">You do not have access to this page</h1>
-        <p>This page is only available to: {roles.join(', ')}.</p>
-      </>
-    )
-  }
+  if (!roles.includes(state.user.role)) return <NoAccess roles={roles} />
 
   return <>{children}</>
+}
+
+function NoAccess({ roles }: { roles: readonly Role[] }) {
+  usePageTitle('You do not have access to this page')
+
+  return (
+    <div className="max-w-prose">
+      <h1 className="page-title mb-4">You do not have access to this page</h1>
+      <p className="mb-4">This page is only available to: {roles.join(', ')}.</p>
+      <p>
+        <Link to="/" className="link">
+          Go to the home page
+        </Link>
+      </p>
+    </div>
+  )
 }

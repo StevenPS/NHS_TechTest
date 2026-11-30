@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/authContext'
 import { safeReturnUrl } from '../auth/returnUrl'
 import { ErrorSummary, type SummaryError } from '../components/ErrorSummary'
 import { EMAIL_PATTERN } from '../forms/validation'
+import { usePageTitle } from '../usePageTitle'
 
 type Field = 'email' | 'password'
 type FieldErrors = Partial<Record<Field, string>>
@@ -34,10 +35,9 @@ export function SignInPage() {
   const [failedSubmits, setFailedSubmits] = useState(0)
 
   const hasErrors = formError !== undefined || Object.keys(fieldErrors).length > 0
+  const sessionExpired = state.status === 'anonymous' && state.sessionExpired === true
 
-  useEffect(() => {
-    document.title = `${hasErrors ? 'Error: ' : ''}Sign in - MPFT Clinic Space`
-  }, [hasErrors])
+  usePageTitle('Sign in', { error: hasErrors })
 
   if (state.status === 'authenticated' && !submitting) {
     return <Navigate to={returnUrl} replace />
@@ -65,10 +65,12 @@ export function SignInPage() {
         setFormError(error.problem?.detail ?? 'Invalid email or password.')
       } else if (error instanceof ApiError && error.status === 400 && error.problem?.errors) {
         const serverErrors = error.problem.errors
-        setFieldErrors({
-          email: serverErrors.Email?.[0],
-          password: serverErrors.Password?.[0],
-        })
+        const errors: FieldErrors = {}
+        if (serverErrors.Email?.[0]) errors.email = serverErrors.Email[0]
+        if (serverErrors.Password?.[0]) errors.password = serverErrors.Password[0]
+        setFieldErrors(errors)
+        // A 400 the form has no field for still needs a message, or the summary would be empty.
+        if (Object.keys(errors).length === 0) setFormError('Check your email address and password, then try again.')
       } else {
         setFormError('Sign-in is unavailable right now. Try again in a moment.')
       }
@@ -85,6 +87,13 @@ export function SignInPage() {
   return (
     <div className="max-w-xl">
       {hasErrors && <ErrorSummary formError={formError} errors={summaryErrors} focusKey={failedSubmits} />}
+
+      {sessionExpired && !hasErrors && (
+        <div role="status" className="notice notice-error">
+          <h2 className="section-title mb-1">You have been signed out</h2>
+          <p>Your session has ended. Sign in again to carry on.</p>
+        </div>
+      )}
 
       <h1 className="page-title mb-2">Sign in</h1>
       <p className="mb-6">Sign in with your NHS email address and password.</p>

@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { AdminRequestSummary, RequestSummary } from '../api/requests'
-import { formatDateTime, formatDateTimeRange } from '../format/dateTime'
+import { formatDateTimeRange } from '../format/dateTime'
+import { DateTime } from './DateTime'
 import { StatusBadge } from './StatusBadge'
 
 type RequestsTableProps = {
@@ -66,7 +67,9 @@ export function RequestsTable({
               <td>
                 <StatusBadge status={request.status} />
               </td>
-              <td>{formatDateTime(request.createdAt)}</td>
+              <td>
+                <DateTime iso={request.createdAt} />
+              </td>
             </tr>
           ))}
         </tbody>
