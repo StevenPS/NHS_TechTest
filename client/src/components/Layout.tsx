@@ -35,7 +35,6 @@ export function Layout() {
           </NavLink>
           {state.status === 'authenticated' && (
             <div className="flex flex-wrap items-center gap-4">
-              {/* The admins' All requests link arrives with its page in Step 5. */}
               <nav aria-label="Main">
                 <ul className="flex gap-2">
                   <li>
@@ -56,6 +55,13 @@ export function Layout() {
                         </NavLink>
                       </li>
                     </>
+                  )}
+                  {state.user.role === 'Admin' && (
+                    <li>
+                      <NavLink to="/admin/requests" className={navLinkClass}>
+                        All requests
+                      </NavLink>
+                    </li>
                   )}
                 </ul>
               </nav>

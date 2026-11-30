@@ -43,6 +43,12 @@ export interface RequestSummary {
   createdAt: string
 }
 
+/** One row of `GET /api/admin/requests`: a summary plus who made the request. */
+export interface AdminRequestSummary extends RequestSummary {
+  requesterName: string
+  requesterEmail: string
+}
+
 /** `GET /api/requests/{id}`. `concurrencyStamp` is sent back when the request is accepted or rejected. */
 export interface RequestDetail {
   id: number
@@ -69,6 +75,8 @@ export interface RequestDetail {
 export const requestPaths = {
   /** The signed-in requester's requests, newest first. */
   mine: '/api/requests/mine',
+  /** Every requester's requests, newest first. Admins only. */
+  all: '/api/admin/requests',
   /** One request; a 404 when it does not exist or the user may not see it. */
   byId: (id: number) => `/api/requests/${id}`,
 }

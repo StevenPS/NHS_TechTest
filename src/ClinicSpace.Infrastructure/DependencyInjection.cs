@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<ILocationService, LocationService>();
         services.AddScoped<LocationDevDataSeeder>();
         services.AddScoped<IRequestService, RequestService>();
+        services.AddScoped<IAdminRequestService, AdminRequestService>();
 
         services.AddClinicSpaceIdentity();
 
