@@ -14,7 +14,7 @@ const yesNo = (value: boolean) => (value ? 'Yes' : 'No')
 function SummaryList({ heading, id, rows }: { heading: string; id: string; rows: [string, ReactNode][] }) {
   return (
     <section aria-labelledby={id} className="mb-8">
-      <h2 id={id} className="mb-3 text-xl font-bold">
+      <h2 id={id} className="section-title mb-3">
         {heading}
       </h2>
       <dl className="divide-y divide-slate-200 border-y border-slate-200 bg-white">
@@ -32,15 +32,15 @@ function SummaryList({ heading, id, rows }: { heading: string; id: string; rows:
 function NotFound() {
   return (
     <>
-      <h1 className="mb-4 text-3xl font-bold">Request not found</h1>
+      <h1 className="page-title mb-4">Request not found</h1>
       <p>This request does not exist, or you do not have permission to view it.</p>
     </>
   )
 }
 
 const decisionText = {
-  accept: { verb: 'Accept', past: 'accepted', button: 'bg-nhs-green' },
-  reject: { verb: 'Reject', past: 'rejected', button: 'bg-nhs-red' },
+  accept: { verb: 'Accept', past: 'accepted', button: 'btn-green' },
+  reject: { verb: 'Reject', past: 'rejected', button: 'btn-red' },
 } as const satisfies Record<RequestDecision, unknown>
 
 /** What happened to the last decision the admin tried, shown at the top of the page. */
@@ -80,12 +80,11 @@ function DecisionActions({ request, onSettled }: { request: RequestDetail; onSet
     }
   }
 
-  const buttonClass = 'rounded px-5 py-2 font-semibold text-white'
   const text = pending && decisionText[pending]
 
   return (
-    <section aria-labelledby="decision-heading" className="mb-8 rounded border border-slate-200 bg-white p-4">
-      <h2 id="decision-heading" className="mb-2 text-xl font-bold">
+    <section aria-labelledby="decision-heading" className="panel mb-8">
+      <h2 id="decision-heading" className="section-title mb-2">
         Decision
       </h2>
       <p className="mb-4 text-slate-600">The requester is emailed as soon as you accept or reject.</p>
@@ -95,7 +94,7 @@ function DecisionActions({ request, onSettled }: { request: RequestDetail; onSet
             key={decision}
             type="button"
             onClick={() => setPending(decision)}
-            className={`${buttonClass} ${decisionText[decision].button}`}
+            className={`btn ${decisionText[decision].button}`}
           >
             {decisionText[decision].verb}
           </button>
@@ -132,16 +131,16 @@ function NoticeBanner({ notice }: { notice: Notice }) {
 
   if (notice.kind === 'conflict') {
     return (
-      <div ref={ref} tabIndex={-1} role="alert" className="mb-6 border-4 border-nhs-red bg-white p-4 focus:outline-none">
-        <h2 className="mb-1 text-xl font-bold">Nothing was changed</h2>
+      <div ref={ref} tabIndex={-1} role="alert" className="notice notice-error">
+        <h2 className="section-title mb-1">Nothing was changed</h2>
         <p>Someone else has already decided or changed this request. The page now shows its current status.</p>
       </div>
     )
   }
 
   return (
-    <div ref={ref} tabIndex={-1} role="status" className="mb-6 border-4 border-nhs-green bg-white p-4 focus:outline-none">
-      <h2 className="mb-1 text-xl font-bold">Request {decisionText[notice.decision].past}</h2>
+    <div ref={ref} tabIndex={-1} role="status" className="notice notice-success">
+      <h2 className="section-title mb-1">Request {decisionText[notice.decision].past}</h2>
       <p>{notice.requesterName} has been emailed the decision.</p>
     </div>
   )
@@ -158,7 +157,7 @@ function Detail({
 }) {
   return (
     <>
-      <h1 className="mb-2 text-3xl font-bold">Request #{request.id}</h1>
+      <h1 className="page-title mb-2">Request #{request.id}</h1>
       <p className="mb-8 flex flex-wrap items-center gap-2">
         <span>Status:</span> <StatusBadge status={request.status} />
       </p>
@@ -262,7 +261,7 @@ function RequestDetailContent({ id, admin }: { id: number; admin: boolean }) {
 
   if (request.status === 'error') {
     return (
-      <p role="alert" className="font-semibold text-nhs-red">
+      <p role="alert" className="alert-text">
         This request could not be loaded. Refresh the page to try again.
       </p>
     )
@@ -293,20 +292,20 @@ export function RequestDetailPage({ admin = false }: { admin?: boolean }) {
   return (
     <div className="max-w-3xl">
       {admin ? (
-        <Link to="/admin/requests" className="mb-6 inline-block font-semibold text-nhs-blue underline">
+        <Link to="/admin/requests" className="link mb-6 inline-block">
           Back to all requests
         </Link>
       ) : (
         isRequester && (
-          <Link to="/my-requests" className="mb-6 inline-block font-semibold text-nhs-blue underline">
+          <Link to="/my-requests" className="link mb-6 inline-block">
             Back to my requests
           </Link>
         )
       )}
 
       {submitted && (
-        <div role="status" className="mb-6 border-4 border-nhs-green bg-white p-4">
-          <h2 className="mb-1 text-xl font-bold">Request submitted</h2>
+        <div role="status" className="notice notice-success">
+          <h2 className="section-title mb-1">Request submitted</h2>
           <p>Your request has been sent for review. Its status is Submitted.</p>
         </div>
       )}

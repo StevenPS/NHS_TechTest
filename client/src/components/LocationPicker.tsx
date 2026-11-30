@@ -64,11 +64,11 @@ function LocationSelect({ id, label, noun, parentNoun, options, value, onChange 
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block font-semibold">
+      <label htmlFor={id} className="label">
         {label}
       </label>
       {hint && (
-        <p id={hintId} className={['mb-1', options.status === 'error' ? 'font-semibold text-nhs-red' : 'text-slate-600'].join(' ')}>
+        <p id={hintId} className={options.status === 'error' ? 'field-error' : 'hint'}>
           {hint}
         </p>
       )}
@@ -78,7 +78,7 @@ function LocationSelect({ id, label, noun, parentNoun, options, value, onChange 
         onChange={handleChange}
         disabled={items.length === 0}
         aria-describedby={hint ? hintId : undefined}
-        className="block w-full max-w-md rounded border-2 border-slate-600 bg-white px-3 py-2 disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-500"
+        className="input max-w-md"
       >
         <option value="">Select a {noun}</option>
         {items.map((item) => (
@@ -115,11 +115,11 @@ export function LocationPicker({ value, onChange, idPrefix = 'location', showLeg
   return (
     <fieldset
       aria-describedby={error ? errorId : undefined}
-      className={['space-y-4', error ? 'border-l-4 border-nhs-red pl-4' : ''].join(' ')}
+      className={error ? 'form-group-error space-y-4' : 'space-y-4'}
     >
       <legend className={showLegend ? 'mb-2 text-lg font-semibold' : 'sr-only'}>Location</legend>
       {error && (
-        <p id={errorId} className="font-semibold text-nhs-red">
+        <p id={errorId} className="alert-text">
           <span className="sr-only">Error:</span> {error}
         </p>
       )}

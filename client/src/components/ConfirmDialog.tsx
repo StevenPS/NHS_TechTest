@@ -5,7 +5,7 @@ interface ConfirmDialogProps {
   title: string
   children: ReactNode
   confirmLabel: string
-  /** Tailwind classes for the confirm button's colour. */
+  /** Colour class for the confirm button, e.g. `btn-green` or `btn-red`. */
   confirmClassName: string
   /** True while the action runs: both buttons are disabled and Escape does nothing. */
   busy?: boolean
@@ -44,8 +44,6 @@ export function ConfirmDialog({
     }
   }, [open])
 
-  const buttonClass = 'rounded px-5 py-2 font-semibold disabled:cursor-not-allowed disabled:opacity-50'
-
   return (
     <dialog
       ref={dialogRef}
@@ -65,7 +63,7 @@ export function ConfirmDialog({
         {children}
       </div>
       {error && (
-        <p role="alert" className="mb-4 font-semibold text-nhs-red">
+        <p role="alert" className="alert-text mb-4">
           {error}
         </p>
       )}
@@ -74,7 +72,7 @@ export function ConfirmDialog({
           type="button"
           onClick={onConfirm}
           disabled={busy}
-          className={`${buttonClass} text-white ${confirmClassName}`}
+          className={`btn ${confirmClassName}`}
         >
           {busy ? 'Saving…' : confirmLabel}
         </button>
@@ -83,7 +81,7 @@ export function ConfirmDialog({
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className={`${buttonClass} border-2 border-slate-700 bg-white text-slate-900`}
+          className="btn btn-outline"
         >
           Cancel
         </button>
