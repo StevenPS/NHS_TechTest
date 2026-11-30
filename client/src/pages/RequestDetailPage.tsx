@@ -283,7 +283,12 @@ export function RequestDetailPage({ admin = false }: { admin?: boolean }) {
   const params = useParams()
   const location = useLocation()
   const { state } = useAuth()
-  const submitted = (location.state as { submitted?: boolean } | null)?.submitted === true
+  const linkState = location.state as { submitted?: boolean; listSearch?: unknown } | null
+  const submitted = linkState?.submitted === true
+  // The All requests page passes its filters (a query string) so the back link returns to the same list.
+  const listSearch = linkState?.listSearch
+  const allRequestsPath =
+    typeof listSearch === 'string' && listSearch !== '' ? `/admin/requests?${listSearch}` : '/admin/requests'
   const isRequester = state.status === 'authenticated' && state.user.role === 'Requester'
 
   // Only positive whole numbers are request ids; anything else cannot exist, so skip the API call.
@@ -292,7 +297,7 @@ export function RequestDetailPage({ admin = false }: { admin?: boolean }) {
   return (
     <div className="max-w-3xl">
       {admin ? (
-        <Link to="/admin/requests" className="link mb-6 inline-block">
+        <Link to={allRequestsPath} className="link mb-6 inline-block">
           Back to all requests
         </Link>
       ) : (

@@ -44,7 +44,7 @@ public sealed class AdminRequestService(
         }
 
         // Id order is CreatedAt order (see RequestService.GetMyRequestsAsync), and it breaks ties on
-        // Start so the order is stable for paging.
+        // Start so the order is always the same.
         requests = sort switch
         {
             AdminRequestSort.SubmittedAscending => requests.OrderBy(r => r.Id),

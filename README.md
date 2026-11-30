@@ -104,7 +104,9 @@ Tests cover the services only (no controller or HTTP tests). They need no databa
 ### Filtering and sorting the admin list
 
 - **Endpoint:** `GET /api/admin/requests?status=&sort=` (admins only). `status` is `Submitted`, `Accepted` or `Rejected`; leave it out for every status. `sort` is `-submitted` (the default, newest first), `submitted`, `start` or `-start`; a leading `-` sorts descending. An unknown value is a `400` ValidationProblem.
-- **Sorted in the database,** with the request id breaking ties, so the order is stable when paging is added.
+- **Sorted in the database,** with the request id breaking ties, so requests with the same start always appear in the same order.
+- **Filters are kept in the page URL,** so a refresh or shared link shows the same list, and "Back to all requests" on a request returns to the list as it was filtered.
+- **No paging.** The list returns every matching request. Paging is out of scope for the exercise; it would be added in the database query alongside the sort.
 - **SQLite tests store `DateTimeOffset` as a sortable number,** because SQLite cannot `ORDER BY` one. `AppDbContext` only does this for the SQLite provider; SQL Server keeps `datetimeoffset` and the migrations are unchanged.
 
 ### Accepting and rejecting requests

@@ -146,6 +146,7 @@ export function AdminRequestsPage() {
           showRequester
           caption={`Clinical space requests from all staff${status ? `, ${statusText} only` : ''}, ${sortLabel.toLowerCase()}`}
           detailPath={(id) => `/admin/requests/${id}`}
+          linkState={{ listSearch: searchParams.toString() }}
         />
       )}
     </>

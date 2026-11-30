@@ -8,6 +8,8 @@ type RequestsTableProps = {
   caption: string
   /** Where each row's request link goes. */
   detailPath: (id: number) => string
+  /** Router state passed with each request link, e.g. so the detail page can link back to this list. */
+  linkState?: unknown
 } & (
   | { requests: readonly RequestSummary[]; showRequester?: false }
   /** Adds a Requester column, which only admins' rows carry. */
@@ -16,7 +18,13 @@ type RequestsTableProps = {
 
 const hasRequester = (request: RequestSummary): request is AdminRequestSummary => 'requesterName' in request
 
-export function RequestsTable({ requests, caption, detailPath, showRequester = false }: RequestsTableProps) {
+export function RequestsTable({
+  requests,
+  caption,
+  detailPath,
+  linkState,
+  showRequester = false,
+}: RequestsTableProps) {
   return (
     // Scrolls sideways on narrow screens rather than squashing the columns.
     <div className="overflow-x-auto">
@@ -36,7 +44,7 @@ export function RequestsTable({ requests, caption, detailPath, showRequester = f
           {requests.map((request) => (
             <tr key={request.id} className="border-b border-slate-200 align-top">
               <th scope="row" className="font-normal">
-                <Link to={detailPath(request.id)} className="link">
+                <Link to={detailPath(request.id)} state={linkState} className="link">
                   <span className="sr-only">View request </span>#{request.id}
                 </Link>
               </th>
