@@ -1,3 +1,4 @@
+using ClinicSpace.Domain.Auth;
 using ClinicSpace.Domain.Common;
 using ClinicSpace.Domain.Locations;
 using ClinicSpace.Domain.Requests;
@@ -12,6 +13,7 @@ namespace ClinicSpace.Infrastructure.Tests.Requests;
 public sealed class RequestServiceTests : IDisposable
 {
     private const int UnknownBuildingId = 999_999;
+    private const int UnknownRequestId = 999_999;
 
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
 
@@ -19,14 +21,16 @@ public sealed class RequestServiceTests : IDisposable
     private readonly SqliteTestDatabase _database;
     private readonly AppUser _requester = NewUser("riley.green@example.nhs.uk", "Riley Green");
     private readonly AppUser _otherUser = NewUser("alex.evans@example.nhs.uk", "Alex Evans");
+    private readonly AppUser _admin = NewUser("sam.patel@example.nhs.uk", "Sam Patel");
     private readonly Building _building = new() { Name = "Elm House" };
+    private int _seeded;
 
     public RequestServiceTests()
     {
         _database = new SqliteTestDatabase(_time);
 
         using var context = _database.CreateContext();
-        context.Users.AddRange(_requester, _otherUser);
+        context.Users.AddRange(_requester, _otherUser, _admin);
         context.Regions.Add(new Region
         {
             Name = "North",
@@ -263,6 +267,125 @@ public sealed class RequestServiceTests : IDisposable
         await AssertNothingSavedAsync();
     }
 
+    [Fact]
+    public async Task GetMyRequestsAsync_ReturnsOnlyTheCallersRequests()
+    {
+        var mine = await SeedRequestAsync(_requester);
+        await SeedRequestAsync(_otherUser);
+        var alsoMine = await SeedRequestAsync(_requester);
+
+        var requests = await GetMyRequestsAsync(_requester.Id);
+
+        Assert.Equal(new[] { mine.Id, alsoMine.Id }.Order(), requests.Select(r => r.Id).Order());
+    }
+
+    [Fact]
+    public async Task GetMyRequestsAsync_ReturnsNewestFirst()
+    {
+        // SeedRequestAsync moves the clock on after each save, so each request is newer than the last.
+        var oldest = await SeedRequestAsync(_requester);
+        var middle = await SeedRequestAsync(_requester);
+        var newest = await SeedRequestAsync(_requester);
+
+        var requests = await GetMyRequestsAsync(_requester.Id);
+
+        Assert.Equal([newest.Id, middle.Id, oldest.Id], requests.Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task GetMyRequestsAsync_IncludesLocationNamesAndStatus()
+    {
+        var seeded = await SeedRequestAsync(_requester);
+
+        var summary = Assert.Single(await GetMyRequestsAsync(_requester.Id));
+
+        Assert.Equal(
+            new RequestSummaryDto
+            {
+                Id = seeded.Id,
+                RegionName = "North",
+                SiteName = "York",
+                BuildingName = "Elm House",
+                Start = seeded.Start,
+                End = seeded.End,
+                Status = RequestStatus.Submitted,
+                CreatedAt = seeded.CreatedAt,
+            },
+            summary);
+    }
+
+    [Fact]
+    public async Task GetMyRequestsAsync_NoRequests_ReturnsEmpty()
+    {
+        await SeedRequestAsync(_otherUser);
+
+        Assert.Empty(await GetMyRequestsAsync(_requester.Id));
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_Owner_ReturnsTheFullRequest()
+    {
+        var seeded = await SeedRequestAsync(_requester);
+
+        var detail = await GetByIdAsync(seeded.Id, Viewer(_requester, Roles.Requester));
+
+        Assert.Equal(
+            new RequestDetailDto
+            {
+                Id = seeded.Id,
+                RequesterName = "Riley Green",
+                RequesterEmail = "riley.green@example.nhs.uk",
+                CostCode = seeded.CostCode,
+                BudgetHolderName = seeded.BudgetHolderName,
+                BudgetHolderEmail = seeded.BudgetHolderEmail,
+                RegionName = "North",
+                SiteName = "York",
+                BuildingName = "Elm House",
+                Start = seeded.Start,
+                End = seeded.End,
+                SinkRequired = seeded.SinkRequired,
+                ClinicalCouchRequired = seeded.ClinicalCouchRequired,
+                AdditionalRequirements = seeded.AdditionalRequirements,
+                Status = RequestStatus.Submitted,
+                TermsAcceptedAt = seeded.TermsAcceptedAt,
+                CreatedAt = seeded.CreatedAt,
+                UpdatedAt = null,
+                ConcurrencyStamp = seeded.ConcurrencyStamp,
+            },
+            detail);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_AnotherRequester_ReturnsNull()
+    {
+        // Null, not a "forbidden" result: another requester must not learn the request exists.
+        var seeded = await SeedRequestAsync(_requester);
+
+        var detail = await GetByIdAsync(seeded.Id, Viewer(_otherUser, Roles.Requester));
+
+        Assert.Null(detail);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_Admin_CanViewAnyRequest()
+    {
+        var seeded = await SeedRequestAsync(_requester);
+
+        var detail = await GetByIdAsync(seeded.Id, Viewer(_admin, Roles.Admin));
+
+        Assert.NotNull(detail);
+        Assert.Equal(seeded.Id, detail.Id);
+        Assert.Equal("Riley Green", detail.RequesterName);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_UnknownId_ReturnsNull()
+    {
+        var detail = await GetByIdAsync(UnknownRequestId, Viewer(_admin, Roles.Admin));
+
+        Assert.Null(detail);
+    }
+
     private CreateRequestDto ValidDto() => new()
     {
         CostCode = "CC-1234",
@@ -280,6 +403,56 @@ public sealed class RequestServiceTests : IDisposable
         return await new RequestService(context, _time)
             .CreateAsync(requesterId, dto, TestContext.Current.CancellationToken);
     }
+
+    private async Task<IReadOnlyList<RequestSummaryDto>> GetMyRequestsAsync(string requesterId)
+    {
+        await using var context = _database.CreateContext();
+        return await new RequestService(context, _time)
+            .GetMyRequestsAsync(requesterId, TestContext.Current.CancellationToken);
+    }
+
+    private async Task<RequestDetailDto?> GetByIdAsync(int id, CurrentUser viewer)
+    {
+        await using var context = _database.CreateContext();
+        return await new RequestService(context, _time)
+            .GetByIdAsync(id, viewer, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Stores a request directly, bypassing <see cref="RequestService.CreateAsync"/>, then moves the
+    /// clock on a minute so the next one is newer. Each request gets distinct values.
+    /// </summary>
+    private async Task<ClinicalSpaceRequest> SeedRequestAsync(AppUser requester)
+    {
+        var n = ++_seeded;
+        var start = Now.AddDays(n);
+        var request = new ClinicalSpaceRequest
+        {
+            RequesterId = requester.Id,
+            CostCode = $"CC-{n:0000}",
+            BudgetHolderName = $"Budget Holder {n}",
+            BudgetHolderEmail = $"budget.holder{n}@example.nhs.uk",
+            BuildingId = _building.Id,
+            Start = start,
+            End = start.AddHours(2),
+            SinkRequired = n % 2 == 0,
+            ClinicalCouchRequired = n % 2 == 1,
+            AdditionalRequirements = $"Requirement {n}",
+            TermsAcceptedAt = _time.GetUtcNow(),
+            Status = RequestStatus.Submitted,
+        };
+
+        await using (var context = _database.CreateContext())
+        {
+            context.Requests.Add(request);
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        return request;
+    }
+
+    private static CurrentUser Viewer(AppUser user, string role) => new(user.Id, user.FullName, user.Email!, role);
 
     private async Task<ClinicalSpaceRequest> FindAsync(int id)
     {

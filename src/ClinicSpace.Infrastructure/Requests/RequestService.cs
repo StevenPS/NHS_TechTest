@@ -1,3 +1,4 @@
+using ClinicSpace.Domain.Auth;
 using ClinicSpace.Domain.Common;
 using ClinicSpace.Domain.Requests;
 using ClinicSpace.Infrastructure.Persistence;
@@ -78,6 +79,16 @@ public sealed class RequestService(AppDbContext db, TimeProvider timeProvider) :
 
         return Result<int>.Success(entity.Id);
     }
+
+    // TODO (Step 4, green): project the caller's requests with location names, newest first.
+    public Task<IReadOnlyList<RequestSummaryDto>> GetMyRequestsAsync(
+        string requesterId, CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException();
+
+    // TODO (Step 4, green): project one request; null unless the viewer owns it or is an admin.
+    public Task<RequestDetailDto?> GetByIdAsync(
+        int id, CurrentUser viewer, CancellationToken cancellationToken = default) =>
+        throw new NotImplementedException();
 
     /// <summary>Checks a required, length-limited text field. Returns true when it passed.</summary>
     private static bool RequireText(
