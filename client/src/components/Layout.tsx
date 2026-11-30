@@ -35,7 +35,7 @@ export function Layout() {
           </NavLink>
           {state.status === 'authenticated' && (
             <div className="flex flex-wrap items-center gap-4">
-              {/* More role-specific links (My requests, All requests) arrive with their pages in Steps 4 and 5. */}
+              {/* The admins' All requests link arrives with its page in Step 5. */}
               <nav aria-label="Main">
                 <ul className="flex gap-2">
                   <li>
@@ -44,11 +44,18 @@ export function Layout() {
                     </NavLink>
                   </li>
                   {state.user.role === 'Requester' && (
-                    <li>
-                      <NavLink to="/requests/new" className={navLinkClass}>
-                        New request
-                      </NavLink>
-                    </li>
+                    <>
+                      <li>
+                        <NavLink to="/my-requests" className={navLinkClass}>
+                          My requests
+                        </NavLink>
+                      </li>
+                      <li>
+                        <NavLink to="/requests/new" className={navLinkClass}>
+                          New request
+                        </NavLink>
+                      </li>
+                    </>
                   )}
                 </ul>
               </nav>

@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth, RequireRole } from './auth/guards'
 import { Layout } from './components/Layout'
 import { HomePage } from './pages/HomePage'
+import { MyRequestsPage } from './pages/MyRequestsPage'
 import { NewRequestPage } from './pages/NewRequestPage'
 import { RequestDetailPage } from './pages/RequestDetailPage'
 import { SignInPage } from './pages/SignInPage'
@@ -25,6 +26,15 @@ const router = createBrowserRouter([
               </RequireRole>
             ),
           },
+          {
+            path: 'my-requests',
+            element: (
+              <RequireRole roles={['Requester']}>
+                <MyRequestsPage />
+              </RequireRole>
+            ),
+          },
+          // Requesters and admins: the API only returns requests the user may see.
           { path: 'requests/:id', element: <RequestDetailPage /> },
         ],
       },

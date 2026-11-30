@@ -27,3 +27,48 @@ export const requestLimits = {
  * the body's field names (`costCode`, `buildingId`, ...).
  */
 export const createRequest = (body: CreateRequestBody) => sendJson<{ id: number }>('POST', '/api/requests', body)
+
+/** Where a request is in its lifecycle, as the API names it. */
+export type RequestStatus = 'Submitted'
+
+/** One row of `GET /api/requests/mine`. Dates are ISO 8601 strings with an offset. */
+export interface RequestSummary {
+  id: number
+  regionName: string
+  siteName: string
+  buildingName: string
+  start: string
+  end: string
+  status: RequestStatus
+  createdAt: string
+}
+
+/** `GET /api/requests/{id}`. `concurrencyStamp` is sent back when the request is accepted or rejected. */
+export interface RequestDetail {
+  id: number
+  requesterName: string
+  requesterEmail: string
+  costCode: string
+  budgetHolderName: string
+  budgetHolderEmail: string
+  regionName: string
+  siteName: string
+  buildingName: string
+  start: string
+  end: string
+  sinkRequired: boolean
+  clinicalCouchRequired: boolean
+  additionalRequirements: string | null
+  status: RequestStatus
+  termsAcceptedAt: string
+  createdAt: string
+  updatedAt: string | null
+  concurrencyStamp: string
+}
+
+export const requestPaths = {
+  /** The signed-in requester's requests, newest first. */
+  mine: '/api/requests/mine',
+  /** One request; a 404 when it does not exist or the user may not see it. */
+  byId: (id: number) => `/api/requests/${id}`,
+}
