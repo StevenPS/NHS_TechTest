@@ -1,7 +1,8 @@
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireAuth, RequireRole } from './auth/guards'
 import { Layout } from './components/Layout'
+import { AdminRequestsPage } from './pages/AdminRequestsPage'
 import { HomePage } from './pages/HomePage'
 import { MyRequestsPage } from './pages/MyRequestsPage'
 import { NewRequestPage } from './pages/NewRequestPage'
@@ -36,6 +37,19 @@ const router = createBrowserRouter([
           },
           // Requesters and admins: the API only returns requests the user may see.
           { path: 'requests/:id', element: <RequestDetailPage /> },
+          {
+            path: 'admin',
+            element: (
+              <RequireRole roles={['Admin']}>
+                <Outlet />
+              </RequireRole>
+            ),
+            children: [
+              { index: true, element: <Navigate to="requests" replace /> },
+              { path: 'requests', element: <AdminRequestsPage /> },
+              { path: 'requests/:id', element: <RequestDetailPage admin /> },
+            ],
+          },
         ],
       },
     ],

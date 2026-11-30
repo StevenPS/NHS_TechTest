@@ -49,6 +49,15 @@ export function HomePage() {
         </Link>
       )}
 
+      {user.role === 'Admin' && (
+        <Link
+          to="/admin/requests"
+          className="mb-8 inline-block rounded bg-nhs-blue px-5 py-2 font-semibold text-white no-underline shadow-[0_4px_0_#002f5c] hover:bg-[#004d99]"
+        >
+          View all requests
+        </Link>
+      )}
+
       <section aria-labelledby="system-status-heading" className="rounded border border-slate-200 bg-white p-4">
         <h2 id="system-status-heading" className="mb-2 text-lg font-semibold">
           System status

@@ -37,13 +37,42 @@ function NotFound() {
   )
 }
 
-function Detail({ request }: { request: RequestDetail }) {
+/**
+ * Accept and reject, shown to admins so the page has its final shape. Disabled until decisions can be
+ * recorded; the note says why, because a disabled button cannot be focused to find out.
+ */
+function DecisionActions() {
+  const buttonClass = 'rounded px-5 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50'
+
+  return (
+    <section aria-labelledby="decision-heading" className="mb-8 rounded border border-slate-200 bg-white p-4">
+      <h2 id="decision-heading" className="mb-2 text-xl font-bold">
+        Decision
+      </h2>
+      <p id="decision-note" className="mb-4 text-slate-600">
+        Accepting and rejecting requests is not available yet.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" disabled aria-describedby="decision-note" className={`${buttonClass} bg-nhs-green`}>
+          Accept
+        </button>
+        <button type="button" disabled aria-describedby="decision-note" className={`${buttonClass} bg-nhs-red`}>
+          Reject
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function Detail({ request, admin }: { request: RequestDetail; admin: boolean }) {
   return (
     <>
       <h1 className="mb-2 text-3xl font-bold">Request #{request.id}</h1>
       <p className="mb-8 flex flex-wrap items-center gap-2">
         <span>Status:</span> <StatusBadge status={request.status} />
       </p>
+
+      {admin && request.status === 'Submitted' && <DecisionActions />}
 
       <SummaryList
         heading="Requester"
@@ -96,7 +125,7 @@ function Detail({ request }: { request: RequestDetail }) {
 }
 
 /** Loads and shows one request. Keyed by id by its parent, so state never carries over between requests. */
-function RequestDetailContent({ id }: { id: number }) {
+function RequestDetailContent({ id, admin }: { id: number; admin: boolean }) {
   const request = useJson<RequestDetail>(requestPaths.byId(id))
   const notFound = request.status === 'error' && request.error instanceof ApiError && request.error.status === 404
 
@@ -123,10 +152,14 @@ function RequestDetailContent({ id }: { id: number }) {
     )
   }
 
-  return <Detail request={request.data} />
+  return <Detail request={request.data} admin={admin} />
 }
 
-export function RequestDetailPage() {
+/**
+ * One request. `admin` is the `/admin/requests/:id` view: it links back to all requests and shows the
+ * decision buttons. Both views read the same endpoint, which decides what the user may see.
+ */
+export function RequestDetailPage({ admin = false }: { admin?: boolean }) {
   const params = useParams()
   const location = useLocation()
   const { state } = useAuth()
@@ -138,10 +171,16 @@ export function RequestDetailPage() {
 
   return (
     <div className="max-w-3xl">
-      {isRequester && (
-        <Link to="/my-requests" className="mb-6 inline-block font-semibold text-nhs-blue underline">
-          Back to my requests
+      {admin ? (
+        <Link to="/admin/requests" className="mb-6 inline-block font-semibold text-nhs-blue underline">
+          Back to all requests
         </Link>
+      ) : (
+        isRequester && (
+          <Link to="/my-requests" className="mb-6 inline-block font-semibold text-nhs-blue underline">
+            Back to my requests
+          </Link>
+        )
       )}
 
       {submitted && (
@@ -151,7 +190,7 @@ export function RequestDetailPage() {
         </div>
       )}
 
-      {id === undefined ? <NotFound /> : <RequestDetailContent key={id} id={id} />}
+      {id === undefined ? <NotFound /> : <RequestDetailContent key={id} id={id} admin={admin} />}
     </div>
   )
 }
