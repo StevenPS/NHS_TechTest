@@ -41,7 +41,41 @@ public sealed class RequestsController(
                 result.Errors.ToDictionary(e => JsonNamingPolicy.CamelCase.ConvertName(e.Key), e => e.Value)));
         }
 
-        // There is no GET for a single request yet; the location is where it will live.
-        return Created($"/api/requests/{result.Value}", new CreatedRequestResponse(result.Value));
+        return CreatedAtAction(nameof(GetById), new { id = result.Value }, new CreatedRequestResponse(result.Value));
+    }
+
+    /// <summary>The signed-in requester's own requests, newest first.</summary>
+    [HttpGet("mine")]
+    [Authorize(Roles = Roles.Requester)]
+    [ProducesResponseType<IReadOnlyList<RequestSummaryDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMine(CancellationToken cancellationToken)
+    {
+        var user = await currentUserService.GetAsync(User, cancellationToken);
+        if (user is null)
+        {
+            return Problem(statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        return Ok(await requestService.GetMyRequestsAsync(user.Id, cancellationToken));
+    }
+
+    /// <summary>
+    /// A single request. Admins can see any request; requesters only their own. A request the
+    /// caller may not see is a 404, the same as one that does not exist.
+    /// </summary>
+    [HttpGet("{id:int}")]
+    [Authorize]
+    [ProducesResponseType<RequestDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    {
+        var user = await currentUserService.GetAsync(User, cancellationToken);
+        if (user is null)
+        {
+            return Problem(statusCode: StatusCodes.Status401Unauthorized);
+        }
+
+        var request = await requestService.GetByIdAsync(id, user, cancellationToken);
+        return request is null ? Problem(statusCode: StatusCodes.Status404NotFound) : Ok(request);
     }
 }

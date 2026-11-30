@@ -80,15 +80,66 @@ public sealed class RequestService(AppDbContext db, TimeProvider timeProvider) :
         return Result<int>.Success(entity.Id);
     }
 
-    // TODO (Step 4, green): project the caller's requests with location names, newest first.
-    public Task<IReadOnlyList<RequestSummaryDto>> GetMyRequestsAsync(
+    public async Task<IReadOnlyList<RequestSummaryDto>> GetMyRequestsAsync(
         string requesterId, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
+        await (
+                from r in db.Requests
+                where r.RequesterId == requesterId
+                join b in db.Buildings on r.BuildingId equals b.Id
+                join s in db.Sites on b.SiteId equals s.Id
+                join g in db.Regions on s.RegionId equals g.Id
+                // Ids are issued in insert order, which is CreatedAt order, and unlike DateTimeOffset
+                // they can be sorted on by every provider (SQLite cannot ORDER BY a DateTimeOffset).
+                orderby r.Id descending
+                select new RequestSummaryDto
+                {
+                    Id = r.Id,
+                    RegionName = g.Name,
+                    SiteName = s.Name,
+                    BuildingName = b.Name,
+                    Start = r.Start,
+                    End = r.End,
+                    Status = r.Status,
+                    CreatedAt = r.CreatedAt,
+                })
+            .ToListAsync(cancellationToken);
 
-    // TODO (Step 4, green): project one request; null unless the viewer owns it or is an admin.
-    public Task<RequestDetailDto?> GetByIdAsync(
-        int id, CurrentUser viewer, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
+    public async Task<RequestDetailDto?> GetByIdAsync(
+        int id, CurrentUser viewer, CancellationToken cancellationToken = default)
+    {
+        var canSeeAll = viewer.Role == Roles.Admin;
+
+        return await (
+                from r in db.Requests
+                where r.Id == id && (canSeeAll || r.RequesterId == viewer.Id)
+                join u in db.Users on r.RequesterId equals u.Id
+                join b in db.Buildings on r.BuildingId equals b.Id
+                join s in db.Sites on b.SiteId equals s.Id
+                join g in db.Regions on s.RegionId equals g.Id
+                select new RequestDetailDto
+                {
+                    Id = r.Id,
+                    RequesterName = u.FullName,
+                    RequesterEmail = u.Email ?? string.Empty,
+                    CostCode = r.CostCode,
+                    BudgetHolderName = r.BudgetHolderName,
+                    BudgetHolderEmail = r.BudgetHolderEmail,
+                    RegionName = g.Name,
+                    SiteName = s.Name,
+                    BuildingName = b.Name,
+                    Start = r.Start,
+                    End = r.End,
+                    SinkRequired = r.SinkRequired,
+                    ClinicalCouchRequired = r.ClinicalCouchRequired,
+                    AdditionalRequirements = r.AdditionalRequirements,
+                    Status = r.Status,
+                    TermsAcceptedAt = r.TermsAcceptedAt,
+                    CreatedAt = r.CreatedAt,
+                    UpdatedAt = r.UpdatedAt,
+                    ConcurrencyStamp = r.ConcurrencyStamp,
+                })
+            .SingleOrDefaultAsync(cancellationToken);
+    }
 
     /// <summary>Checks a required, length-limited text field. Returns true when it passed.</summary>
     private static bool RequireText(
