@@ -23,7 +23,7 @@ public sealed class AdminRequestsController(
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<AdminRequestSummaryDto>>(StatusCodes.Status200OK)]
     public async Task<IReadOnlyList<AdminRequestSummaryDto>> GetAll(CancellationToken cancellationToken) =>
-        await adminRequestService.GetAllAsync(cancellationToken);
+        (await adminRequestService.GetAllAsync(cancellationToken: cancellationToken)).Value!;
 
     /// <summary>Accepts a submitted request and emails the requester.</summary>
     [HttpPost("{id:int}/accept")]

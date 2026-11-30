@@ -1,3 +1,4 @@
+using ClinicSpace.Domain.Common;
 using ClinicSpace.Domain.Locations;
 using ClinicSpace.Domain.Requests;
 using ClinicSpace.Infrastructure.Email;
@@ -118,6 +119,132 @@ public sealed class AdminRequestServiceTests : IDisposable
     public async Task GetAllAsync_NoRequests_ReturnsEmpty()
     {
         Assert.Empty(await GetAllAsync());
+    }
+
+    [Theory]
+    [InlineData(RequestStatus.Submitted)]
+    [InlineData(RequestStatus.Accepted)]
+    [InlineData(RequestStatus.Rejected)]
+    public async Task GetAllAsync_WithStatus_ReturnsOnlyRequestsWithThatStatus(RequestStatus status)
+    {
+        var submitted = await SeedRequestAsync(_riley, _elmHouse);
+        var accepted = await SeedRequestAsync(_alex, _harbourView, RequestStatus.Accepted);
+        var rejected = await SeedRequestAsync(_riley, _harbourView, RequestStatus.Rejected);
+        var accepted2 = await SeedRequestAsync(_riley, _elmHouse, RequestStatus.Accepted);
+        var expected = status switch
+        {
+            RequestStatus.Submitted => new[] { submitted.Id },
+            RequestStatus.Accepted => [accepted2.Id, accepted.Id],
+            _ => [rejected.Id],
+        };
+
+        var requests = await GetAllAsync(status);
+
+        Assert.Equal(expected, requests.Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WithStatusNoneMatch_ReturnsEmpty()
+    {
+        await SeedRequestAsync(_riley, _elmHouse);
+
+        Assert.Empty(await GetAllAsync(RequestStatus.Accepted));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WithoutStatus_ReturnsEveryStatus()
+    {
+        await SeedRequestAsync(_riley, _elmHouse);
+        await SeedRequestAsync(_alex, _harbourView, RequestStatus.Accepted);
+        await SeedRequestAsync(_riley, _harbourView, RequestStatus.Rejected);
+
+        var requests = await GetAllAsync(status: null);
+
+        Assert.Equal(
+            [RequestStatus.Rejected, RequestStatus.Accepted, RequestStatus.Submitted],
+            requests.Select(r => r.Status));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_UndefinedStatus_IsInvalid()
+    {
+        var result = await GetAllResultAsync((RequestStatus)99, null);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("Status", result.Errors.Keys);
+    }
+
+    [Theory]
+    [InlineData(AdminRequestSort.SubmittedDescending, new[] { 3, 2, 1 })]
+    [InlineData(AdminRequestSort.SubmittedAscending, new[] { 1, 2, 3 })]
+    [InlineData(AdminRequestSort.StartAscending, new[] { 2, 3, 1 })]
+    [InlineData(AdminRequestSort.StartDescending, new[] { 1, 3, 2 })]
+    public async Task GetAllAsync_WithSort_OrdersRequests(string sort, int[] expectedSeedOrder)
+    {
+        // Submitted in order 1, 2, 3; starting in order 2, 3, 1.
+        var seeded = new[]
+        {
+            await SeedRequestAsync(_riley, _elmHouse, startInDays: 30),
+            await SeedRequestAsync(_alex, _harbourView, startInDays: 10),
+            await SeedRequestAsync(_riley, _harbourView, startInDays: 20),
+        };
+
+        var requests = await GetAllAsync(sort: sort);
+
+        Assert.Equal(expectedSeedOrder.Select(n => seeded[n - 1].Id), requests.Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WithoutSort_IsNewestSubmittedFirst()
+    {
+        var older = await SeedRequestAsync(_riley, _elmHouse, startInDays: 10);
+        var newer = await SeedRequestAsync(_alex, _harbourView, startInDays: 20);
+
+        var requests = await GetAllAsync(sort: null);
+
+        Assert.Equal([newer.Id, older.Id], requests.Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_SortByStartWithTheSameStart_BreaksTiesBySubmittedOrder()
+    {
+        var first = await SeedRequestAsync(_riley, _elmHouse, startInDays: 10);
+        var second = await SeedRequestAsync(_alex, _harbourView, startInDays: 10);
+
+        Assert.Equal([first.Id, second.Id], (await GetAllAsync(sort: AdminRequestSort.StartAscending)).Select(r => r.Id));
+        Assert.Equal([second.Id, first.Id], (await GetAllAsync(sort: AdminRequestSort.StartDescending)).Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WithStatusAndSort_FiltersThenSorts()
+    {
+        var acceptedLater = await SeedRequestAsync(_riley, _elmHouse, RequestStatus.Accepted, startInDays: 30);
+        await SeedRequestAsync(_alex, _harbourView, startInDays: 5);
+        var acceptedSooner = await SeedRequestAsync(_alex, _elmHouse, RequestStatus.Accepted, startInDays: 10);
+
+        var requests = await GetAllAsync(RequestStatus.Accepted, AdminRequestSort.StartAscending);
+
+        Assert.Equal([acceptedSooner.Id, acceptedLater.Id], requests.Select(r => r.Id));
+    }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("createdAt")]
+    [InlineData("Start")]
+    [InlineData("--start")]
+    [InlineData("+start")]
+    [InlineData(" start")]
+    [InlineData("")]
+    public async Task GetAllAsync_UnknownSort_IsInvalid(string sort)
+    {
+        await SeedRequestAsync(_riley, _elmHouse);
+
+        var result = await GetAllResultAsync(null, sort);
+
+        Assert.False(result.Succeeded);
+        Assert.Null(result.Value);
+        var message = Assert.Single(Assert.Contains("Sort", result.Errors));
+        Assert.All(AdminRequestSort.All, value => Assert.Contains(value, message));
     }
 
     [Theory]
@@ -244,10 +371,20 @@ public sealed class AdminRequestServiceTests : IDisposable
         Assert.Empty(_email.Sent);
     }
 
-    private async Task<IReadOnlyList<AdminRequestSummaryDto>> GetAllAsync()
+    /// <summary>Lists requests, failing the test if the query is rejected.</summary>
+    private async Task<IReadOnlyList<AdminRequestSummaryDto>> GetAllAsync(
+        RequestStatus? status = null, string? sort = null)
+    {
+        var result = await GetAllResultAsync(status, sort);
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors.SelectMany(e => e.Value)));
+        return result.Value!;
+    }
+
+    private async Task<Result<IReadOnlyList<AdminRequestSummaryDto>>> GetAllResultAsync(
+        RequestStatus? status, string? sort)
     {
         await using var context = _database.CreateContext();
-        return await CreateService(context).GetAllAsync(TestContext.Current.CancellationToken);
+        return await CreateService(context).GetAllAsync(status, sort, TestContext.Current.CancellationToken);
     }
 
     private async Task<DecisionOutcome> DecideAsync(int id, RequestDecision decision, Guid concurrencyStamp)
@@ -269,13 +406,16 @@ public sealed class AdminRequestServiceTests : IDisposable
 
     /// <summary>
     /// Stores a request directly, then moves the clock on a minute so the next one is newer.
-    /// Each request gets distinct values.
+    /// Each request gets distinct values; by default each also starts a day after the last.
     /// </summary>
     private async Task<ClinicalSpaceRequest> SeedRequestAsync(
-        AppUser requester, Building building, RequestStatus status = RequestStatus.Submitted)
+        AppUser requester,
+        Building building,
+        RequestStatus status = RequestStatus.Submitted,
+        int? startInDays = null)
     {
         var n = ++_seeded;
-        var start = Now.AddDays(n);
+        var start = Now.AddDays(startInDays ?? n);
         var request = new ClinicalSpaceRequest
         {
             RequesterId = requester.Id,

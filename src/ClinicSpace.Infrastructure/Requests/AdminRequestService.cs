@@ -1,3 +1,4 @@
+using ClinicSpace.Domain.Common;
 using ClinicSpace.Domain.Email;
 using ClinicSpace.Domain.Requests;
 using ClinicSpace.Infrastructure.Email;
@@ -13,8 +14,11 @@ public sealed class AdminRequestService(
     IEmailSender emailSender,
     ILogger<AdminRequestService> logger) : IAdminRequestService
 {
-    public async Task<IReadOnlyList<AdminRequestSummaryDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
-        await (
+    public async Task<Result<IReadOnlyList<AdminRequestSummaryDto>>> GetAllAsync(
+        RequestStatus? status = null,
+        string? sort = null,
+        CancellationToken cancellationToken = default) =>
+        Result<IReadOnlyList<AdminRequestSummaryDto>>.Success(await (
                 from r in db.Requests
                 join u in db.Users on r.RequesterId equals u.Id
                 join b in db.Buildings on r.BuildingId equals b.Id
@@ -35,7 +39,7 @@ public sealed class AdminRequestService(
                     Status = r.Status,
                     CreatedAt = r.CreatedAt,
                 })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken));
 
     public async Task<DecisionOutcome> DecideAsync(
         int id,
