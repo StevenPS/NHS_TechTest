@@ -3,6 +3,7 @@ import { ApiError } from '../api/client'
 import { getHealth } from '../api/health'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/authContext'
+import { usePageTitle } from '../usePageTitle'
 
 type HealthState =
   | { kind: 'loading' }
@@ -12,6 +13,8 @@ type HealthState =
 export function HomePage() {
   const { state } = useAuth()
   const [health, setHealth] = useState<HealthState>({ kind: 'loading' })
+
+  usePageTitle('Home')
 
   useEffect(() => {
     const controller = new AbortController()

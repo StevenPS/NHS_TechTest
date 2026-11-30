@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   adminRequestSorts,
@@ -12,6 +11,7 @@ import {
 } from '../api/requests'
 import { useJson } from '../api/useJson'
 import { RequestsTable } from '../components/RequestsTable'
+import { usePageTitle } from '../usePageTitle'
 
 const isStatus = (value: string | null): value is RequestStatus =>
   requestStatuses.some((status) => status === value)
@@ -35,9 +35,7 @@ export function AdminRequestsPage() {
     requestPaths.all({ status, sort: sort === defaultAdminRequestSort ? undefined : sort }),
   )
 
-  useEffect(() => {
-    document.title = 'All requests - MPFT Clinic Space'
-  }, [])
+  usePageTitle('All requests')
 
   /** Puts a filter in the page URL (so it survives a refresh) without adding a history entry per change. */
   const setParam = (name: 'status' | 'sort', value: string, defaultValue: string) => {

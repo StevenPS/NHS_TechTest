@@ -1,15 +1,13 @@
-import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { requestPaths, type RequestSummary } from '../api/requests'
 import { useJson } from '../api/useJson'
 import { RequestsTable } from '../components/RequestsTable'
+import { usePageTitle } from '../usePageTitle'
 
 export function MyRequestsPage() {
   const requests = useJson<RequestSummary[]>(requestPaths.mine)
 
-  useEffect(() => {
-    document.title = 'My requests - MPFT Clinic Space'
-  }, [])
+  usePageTitle('My requests')
 
   return (
     <>

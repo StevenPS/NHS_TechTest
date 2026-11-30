@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { getCurrentUser, login, logout } from '../api/auth'
-import { ApiError, refreshAntiforgeryToken } from '../api/client'
+import { ApiError, refreshAntiforgeryToken, setUnauthorizedHandler } from '../api/client'
 import { AuthContext, type AuthContextValue, type AuthState } from './authContext'
 
 /** Loads the signed-in user from `/api/auth/me` and exposes sign-in and sign-out. */
@@ -22,6 +22,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
 
     return () => controller.abort()
+  }, [])
+
+  // The session ended while the app was open: drop the user, so <RequireAuth> sends them to sign in
+  // and brings them back to the same page afterwards.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setState((current) => (current.status === 'authenticated' ? { status: 'anonymous', sessionExpired: true } : current))
+      refreshAntiforgeryToken().catch(() => undefined)
+    })
+    return () => setUnauthorizedHandler(undefined)
   }, [])
 
   const signIn = useCallback(async (email: string, password: string) => {
