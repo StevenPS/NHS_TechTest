@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ClinicSpace.Api.Controllers;
 using ClinicSpace.Infrastructure;
 using ClinicSpace.Infrastructure.Identity;
@@ -16,7 +17,9 @@ builder.Services.AddAntiforgery(options =>
 builder.Services.AddControllers(options =>
     // Every POST/PUT/PATCH/DELETE must carry the antiforgery header; GETs are exempt.
     // Opt an action out with [IgnoreAntiforgeryToken].
-    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()))
+    // Enums travel as their names ("Submitted"), not their stored ints.
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 // AddControllers() leaves out the view features, which register the filter that
 // AutoValidateAntiforgeryTokenAttribute resolves from DI. This adds them without Razor.
 builder.Services.AddMvcCore().AddViews();
