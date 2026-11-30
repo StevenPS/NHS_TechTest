@@ -1,3 +1,5 @@
+using ClinicSpace.Domain.Common;
+
 namespace ClinicSpace.Domain.Requests;
 
 /// <summary>
@@ -6,8 +8,16 @@ namespace ClinicSpace.Domain.Requests;
 /// </summary>
 public interface IAdminRequestService
 {
-    /// <summary>Every request from every requester, with the requester's name and email, newest first.</summary>
-    Task<IReadOnlyList<AdminRequestSummaryDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Requests from every requester, with the requester's name and email. Only requests with
+    /// <paramref name="status"/> are returned when it is given. <paramref name="sort"/> is one of
+    /// <see cref="AdminRequestSort.All"/>; null means <see cref="AdminRequestSort.Default"/> (newest
+    /// first). An unknown status or sort is invalid, with the error keyed <c>Status</c> or <c>Sort</c>.
+    /// </summary>
+    Task<Result<IReadOnlyList<AdminRequestSummaryDto>>> GetAllAsync(
+        RequestStatus? status = null,
+        string? sort = null,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Accepts or rejects the <see cref="RequestStatus.Submitted"/> request with <paramref name="id"/>,

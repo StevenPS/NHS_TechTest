@@ -3,6 +3,7 @@ using ClinicSpace.Domain.Requests;
 using ClinicSpace.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace ClinicSpace.Infrastructure.Persistence;
 
@@ -16,6 +17,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Building> Buildings => Set<Building>();
 
     public DbSet<ClinicalSpaceRequest> Requests => Set<ClinicalSpaceRequest>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        // SQLite (used by the tests) cannot ORDER BY or compare DateTimeOffset columns, so store them
+        // there as sortable longs. SQL Server, which the app and migrations use, keeps datetimeoffset.
+        // Compared by name so Infrastructure need not reference the SQLite provider.
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            configurationBuilder.Properties<DateTimeOffset>().HaveConversion<DateTimeOffsetToBinaryConverter>();
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -31,6 +31,27 @@ export const createRequest = (body: CreateRequestBody) => sendJson<{ id: number 
 /** Where a request is in its lifecycle, as the API names it. */
 export type RequestStatus = 'Submitted' | 'Accepted' | 'Rejected'
 
+export const requestStatuses: readonly RequestStatus[] = ['Submitted', 'Accepted', 'Rejected']
+
+/** Orders for `GET /api/admin/requests?sort=`. A leading `-` is descending. */
+export type AdminRequestSort = '-submitted' | 'submitted' | 'start' | '-start'
+
+/** Every sort order, the default first, with how it reads to a user. */
+export const adminRequestSorts: readonly { value: AdminRequestSort; label: string }[] = [
+  { value: '-submitted', label: 'Newest submitted first' },
+  { value: 'submitted', label: 'Oldest submitted first' },
+  { value: 'start', label: 'Start date, soonest first' },
+  { value: '-start', label: 'Start date, latest first' },
+]
+
+export const defaultAdminRequestSort: AdminRequestSort = '-submitted'
+
+/** Filters for the admin request list. Omitted values use the API's defaults (every status, newest first). */
+export interface AdminRequestQuery {
+  status?: RequestStatus
+  sort?: AdminRequestSort
+}
+
 /** One row of `GET /api/requests/mine`. Dates are ISO 8601 strings with an offset. */
 export interface RequestSummary {
   id: number
@@ -90,8 +111,14 @@ export const decideRequest = (id: number, decision: RequestDecision, concurrency
 export const requestPaths = {
   /** The signed-in requester's requests, newest first. */
   mine: '/api/requests/mine',
-  /** Every requester's requests, newest first. Admins only. */
-  all: '/api/admin/requests',
+  /** Every requester's requests, optionally filtered by status and sorted. Admins only. */
+  all: ({ status, sort }: AdminRequestQuery = {}) => {
+    const params = new URLSearchParams()
+    if (status) params.set('status', status)
+    if (sort) params.set('sort', sort)
+    const query = params.toString()
+    return query ? `/api/admin/requests?${query}` : '/api/admin/requests'
+  },
   /** One request; a 404 when it does not exist or the user may not see it. */
   byId: (id: number) => `/api/requests/${id}`,
 }
