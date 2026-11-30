@@ -101,6 +101,12 @@ Tests cover the services only (no controller or HTTP tests). They need no databa
 - **Endpoints:** `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
 - **SPA:** every page except `/sign-in` needs a signed-in user; `<RequireRole>` guards role-only pages. After sign-in the user returns to the page they asked for, but only if it is a path on this site.
 
+### Filtering and sorting the admin list
+
+- **Endpoint:** `GET /api/admin/requests?status=&sort=` (admins only). `status` is `Submitted`, `Accepted` or `Rejected`; leave it out for every status. `sort` is `-submitted` (the default, newest first), `submitted`, `start` or `-start`; a leading `-` sorts descending. An unknown value is a `400` ValidationProblem.
+- **Sorted in the database,** with the request id breaking ties, so the order is stable when paging is added.
+- **SQLite tests store `DateTimeOffset` as a sortable number,** because SQLite cannot `ORDER BY` one. `AppDbContext` only does this for the SQLite provider; SQL Server keeps `datetimeoffset` and the migrations are unchanged.
+
 ### Accepting and rejecting requests
 
 - **Endpoints:** `POST /api/admin/requests/{id}/accept` and `/reject` (admins only), with the request's `concurrencyStamp` in the body. Success is `204`. A request that is already decided, or that changed since the admin loaded it, is a `409` ProblemDetails; an unknown id is a `404`.

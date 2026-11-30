@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ClinicSpace.Api.Contracts;
 using ClinicSpace.Domain.Auth;
 using ClinicSpace.Domain.Requests;
@@ -19,11 +20,24 @@ public sealed class AdminRequestsController(
     IAdminRequestService adminRequestService,
     ICurrentUserService currentUserService) : ControllerBase
 {
-    /// <summary>Every request from every requester, newest first.</summary>
+    /// <summary>
+    /// Every request from every requester. <paramref name="status"/> (Submitted, Accepted or Rejected)
+    /// filters by status; <paramref name="sort"/> is submitted, -submitted (the default, newest first),
+    /// start or -start. An unknown value is a 400.
+    /// </summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<AdminRequestSummaryDto>>(StatusCodes.Status200OK)]
-    public async Task<IReadOnlyList<AdminRequestSummaryDto>> GetAll(CancellationToken cancellationToken) =>
-        (await adminRequestService.GetAllAsync(cancellationToken: cancellationToken)).Value!;
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetAll(
+        [FromQuery] RequestStatus? status, [FromQuery] string? sort, CancellationToken cancellationToken)
+    {
+        var result = await adminRequestService.GetAllAsync(status, sort, cancellationToken);
+
+        return result.Succeeded
+            ? Ok(result.Value)
+            : ValidationProblem(new ValidationProblemDetails(
+                result.Errors.ToDictionary(e => JsonNamingPolicy.CamelCase.ConvertName(e.Key), e => e.Value)));
+    }
 
     /// <summary>Accepts a submitted request and emails the requester.</summary>
     [HttpPost("{id:int}/accept")]
