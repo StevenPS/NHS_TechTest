@@ -130,13 +130,12 @@ function mapServerErrors(serverErrors: Record<string, string[]>): { fields: Fiel
   return { fields, other }
 }
 
-const inputClass = (hasError: boolean, width = 'max-w-md') =>
-  ['block w-full rounded border-2 px-3 py-2', width, hasError ? 'border-nhs-red' : 'border-slate-600'].join(' ')
+const inputClass = (hasError: boolean, width = 'max-w-md') => `input ${width}${hasError ? ' input-error' : ''}`
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} className="mb-1 font-semibold text-nhs-red">
+    <p id={id} className="field-error">
       <span className="sr-only">Error:</span> {message}
     </p>
   )
@@ -154,12 +153,12 @@ interface FormGroupProps {
 function FormGroup({ id, label, hint, error, children }: FormGroupProps) {
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
   return (
-    <div className={error ? 'border-l-4 border-nhs-red pl-4' : undefined}>
-      <label htmlFor={id} className="mb-1 block font-semibold">
+    <div className={error ? 'form-group-error' : undefined}>
+      <label htmlFor={id} className="label">
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="mb-1 text-slate-600">
+        <p id={`${id}-hint`} className="hint">
           {hint}
         </p>
       )}
@@ -182,7 +181,7 @@ function YesNo({ name, legend, value, error, onChange }: YesNoProps) {
   return (
     <fieldset
       aria-describedby={error ? errorId : undefined}
-      className={error ? 'border-l-4 border-nhs-red pl-4' : undefined}
+      className={error ? 'form-group-error' : undefined}
     >
       <legend className="mb-1 font-semibold">{legend}</legend>
       <FieldError id={errorId} message={error} />
@@ -286,11 +285,11 @@ export function NewRequestPage() {
     <div className="max-w-2xl">
       {hasErrors && <ErrorSummary formError={formError} errors={summaryErrors} focusKey={failedSubmits} />}
 
-      <h1 className="mb-2 text-3xl font-bold">Request clinical space</h1>
+      <h1 className="page-title mb-2">Request clinical space</h1>
       <p className="mb-6">All fields are required unless marked optional.</p>
 
       <form noValidate onSubmit={handleSubmit} className="space-y-8">
-        <section aria-labelledby="requester-heading" className="rounded border border-slate-200 bg-white p-4">
+        <section aria-labelledby="requester-heading" className="panel">
           <h2 id="requester-heading" className="mb-2 text-lg font-semibold">
             Your details
           </h2>
@@ -303,7 +302,7 @@ export function NewRequestPage() {
         </section>
 
         <section aria-labelledby="funding-heading" className="space-y-6">
-          <h2 id="funding-heading" className="text-xl font-bold">
+          <h2 id="funding-heading" className="section-title">
             Funding
           </h2>
           <FormGroup id="costCode" label="Cost code" error={fieldErrors.costCode}>
@@ -352,7 +351,7 @@ export function NewRequestPage() {
         </section>
 
         <section aria-labelledby="space-heading" className="space-y-6">
-          <h2 id="space-heading" className="text-xl font-bold">
+          <h2 id="space-heading" className="section-title">
             Space and time
           </h2>
           <LocationPicker
@@ -392,7 +391,7 @@ export function NewRequestPage() {
         </section>
 
         <section aria-labelledby="facilities-heading" className="space-y-6">
-          <h2 id="facilities-heading" className="text-xl font-bold">
+          <h2 id="facilities-heading" className="section-title">
             Facilities
           </h2>
           <YesNo
@@ -430,7 +429,7 @@ export function NewRequestPage() {
         </section>
 
         <section aria-labelledby="terms-heading" className="space-y-3">
-          <h2 id="terms-heading" className="text-xl font-bold">
+          <h2 id="terms-heading" className="section-title">
             Terms and conditions
           </h2>
           {/* Placeholder wording until the Trust supplies the real terms. */}
@@ -438,7 +437,7 @@ export function NewRequestPage() {
             By submitting this request you agree to leave the space clean and tidy, to use it only for the clinical
             purpose requested, and that the cost will be charged to the cost code above.
           </p>
-          <div className={fieldErrors.termsAccepted ? 'border-l-4 border-nhs-red pl-4' : undefined}>
+          <div className={fieldErrors.termsAccepted ? 'form-group-error' : undefined}>
             <FieldError id="termsAccepted-error" message={fieldErrors.termsAccepted} />
             <div className="flex items-center gap-2">
               <input
@@ -458,7 +457,7 @@ export function NewRequestPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="rounded bg-nhs-green px-5 py-2 font-semibold text-white shadow-[0_4px_0_#00401e] hover:bg-[#00662f] disabled:opacity-60"
+          className="btn btn-green"
         >
           {submitting ? 'Submitting…' : 'Submit request'}
         </button>

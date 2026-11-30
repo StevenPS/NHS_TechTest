@@ -2,15 +2,129 @@
 
 @theme {
   --color-nhs-blue: #005eb8;
+  --color-nhs-blue-hover: #004d99;
+  --color-nhs-blue-shadow: #002f5c;
   --color-nhs-dark-blue: #003087;
+  --color-nhs-pale-blue: #e8f1fa;
+
   --color-nhs-green: #007f3b;
+  --color-nhs-green-hover: #00662f;
+  --color-nhs-dark-green: #00401e;
+  --color-nhs-pale-green: #e6f4ec;
+
   --color-nhs-red: #d5281b;
+  --color-nhs-red-hover: #aa2016;
+  --color-nhs-dark-red: #6b130c;
+  --color-nhs-pale-red: #fbe9e7;
+
   --color-nhs-yellow: #ffeb3b;
+  --color-nhs-text: #212b32;
 }
 
 /* Visible keyboard focus everywhere (NHS-style yellow focus ring). */
 :focus-visible {
   outline: 3px solid var(--color-nhs-yellow);
   outline-offset: 0;
-  box-shadow: 0 4px 0 0 #212b32;
+  box-shadow: 0 4px 0 0 var(--color-nhs-text);
+}
+
+/*
+ * Shared component styles. @apply is expanded by Tailwind at build time, so browsers only see plain CSS.
+ * These sit in the components layer, so a utility on the same element (a margin, a max width) still wins.
+ */
+@layer components {
+  /* Headings: margins are left to each page. */
+  .page-title {
+    @apply text-3xl font-bold;
+  }
+  .section-title {
+    @apply text-xl font-bold;
+  }
+
+  .link {
+    @apply font-semibold text-nhs-blue underline;
+  }
+
+  /* Buttons, and links that look like buttons. Add a colour: btn-green, btn-blue, btn-red or btn-outline. */
+  .btn {
+    @apply inline-block rounded px-5 py-2 font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-green {
+    @apply bg-nhs-green text-white shadow-[0_4px_0_var(--color-nhs-dark-green)] hover:bg-nhs-green-hover;
+  }
+  .btn-blue {
+    @apply bg-nhs-blue text-white shadow-[0_4px_0_var(--color-nhs-blue-shadow)] hover:bg-nhs-blue-hover;
+  }
+  .btn-red {
+    @apply bg-nhs-red text-white shadow-[0_4px_0_var(--color-nhs-dark-red)] hover:bg-nhs-red-hover;
+  }
+  .btn-outline {
+    @apply border-2 border-slate-700 bg-white text-slate-900;
+  }
+
+  /* Form controls. Width is left to each control (max-w-md, max-w-xs...). */
+  .label {
+    @apply mb-1 block font-semibold;
+  }
+  .hint {
+    @apply mb-1 text-slate-600;
+  }
+  .input {
+    @apply block w-full rounded border-2 border-slate-600 bg-white px-3 py-2 disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-500;
+  }
+  .input-error {
+    @apply border-nhs-red;
+  }
+  .field-error {
+    @apply mb-1 font-semibold text-nhs-red;
+  }
+  /* Red bar beside a form group, fieldset or checkbox that has an error. */
+  .form-group-error {
+    @apply border-l-4 border-nhs-red pl-4;
+  }
+
+  /* A short error message, e.g. when data fails to load. */
+  .alert-text {
+    @apply font-semibold text-nhs-red;
+  }
+
+  /* Boxed messages at the top of a page: error summaries, success and conflict banners. */
+  .notice {
+    @apply mb-6 border-4 bg-white p-4 focus:outline-none;
+  }
+  .notice-error {
+    @apply border-nhs-red;
+  }
+  .notice-success {
+    @apply border-nhs-green;
+  }
+
+  /* A white boxed section. */
+  .panel {
+    @apply rounded border border-slate-200 bg-white p-4;
+  }
+
+  .badge {
+    @apply inline-block rounded border-2 px-2 py-0.5 text-sm font-semibold;
+  }
+  .badge-submitted {
+    @apply border-nhs-blue bg-nhs-pale-blue text-nhs-dark-blue;
+  }
+  .badge-accepted {
+    @apply border-nhs-green bg-nhs-pale-green text-nhs-dark-green;
+  }
+  .badge-rejected {
+    @apply border-nhs-red bg-nhs-pale-red text-nhs-dark-red;
+  }
+
+  .data-table {
+    @apply w-full border-collapse bg-white text-left;
+  }
+  .data-table thead th {
+    @apply px-3 py-2;
+  }
+  .data-table tbody th,
+  .data-table tbody td {
+    @apply px-3 py-3;
+  }
 }

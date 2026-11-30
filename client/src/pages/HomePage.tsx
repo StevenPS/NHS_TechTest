@@ -33,7 +33,7 @@ export function HomePage() {
 
   return (
     <>
-      <h1 className="mb-4 text-3xl font-bold">Welcome, {user.fullName}</h1>
+      <h1 className="page-title mb-4">Welcome, {user.fullName}</h1>
       <p className="mb-6 max-w-prose">
         {user.role === 'Admin'
           ? 'As an administrator you can review clinical space requests from all staff, and accept or reject them.'
@@ -41,24 +41,18 @@ export function HomePage() {
       </p>
 
       {user.role === 'Requester' && (
-        <Link
-          to="/requests/new"
-          className="mb-8 inline-block rounded bg-nhs-green px-5 py-2 font-semibold text-white no-underline shadow-[0_4px_0_#00401e] hover:bg-[#00662f]"
-        >
+        <Link to="/requests/new" className="btn btn-green mb-8">
           Request clinical space
         </Link>
       )}
 
       {user.role === 'Admin' && (
-        <Link
-          to="/admin/requests"
-          className="mb-8 inline-block rounded bg-nhs-blue px-5 py-2 font-semibold text-white no-underline shadow-[0_4px_0_#002f5c] hover:bg-[#004d99]"
-        >
+        <Link to="/admin/requests" className="btn btn-blue mb-8">
           View all requests
         </Link>
       )}
 
-      <section aria-labelledby="system-status-heading" className="rounded border border-slate-200 bg-white p-4">
+      <section aria-labelledby="system-status-heading" className="panel">
         <h2 id="system-status-heading" className="mb-2 text-lg font-semibold">
           System status
         </h2>

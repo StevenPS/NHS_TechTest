@@ -12,7 +12,7 @@ export function AdminRequestsPage() {
 
   return (
     <>
-      <h1 className="mb-6 text-3xl font-bold">All requests</h1>
+      <h1 className="page-title mb-6">All requests</h1>
 
       {requests.status === 'loading' && (
         <p role="status" aria-live="polite">
@@ -21,14 +21,14 @@ export function AdminRequestsPage() {
       )}
 
       {requests.status === 'error' && (
-        <p role="alert" className="font-semibold text-nhs-red">
+        <p role="alert" className="alert-text">
           Requests could not be loaded. Refresh the page to try again.
         </p>
       )}
 
       {requests.status === 'ready' && requests.data.length === 0 && (
-        <section aria-labelledby="no-requests-heading" className="rounded border border-slate-200 bg-white p-6">
-          <h2 id="no-requests-heading" className="mb-2 text-xl font-bold">
+        <section aria-labelledby="no-requests-heading" className="panel p-6">
+          <h2 id="no-requests-heading" className="section-title mb-2">
             There are no requests yet
           </h2>
           <p>When staff request clinical space, their requests will appear here.</p>

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/authContext'
 import { safeReturnUrl } from '../auth/returnUrl'
+import { ErrorSummary, type SummaryError } from '../components/ErrorSummary'
 import { EMAIL_PATTERN } from '../forms/validation'
 
 type Field = 'email' | 'password'
@@ -16,11 +17,7 @@ function validate(email: string, password: string): FieldErrors {
   return errors
 }
 
-const inputClass = (hasError: boolean) =>
-  [
-    'block w-full max-w-md rounded border-2 px-3 py-2',
-    hasError ? 'border-nhs-red' : 'border-slate-600',
-  ].join(' ')
+const inputClass = (hasError: boolean) => `input max-w-md${hasError ? ' input-error' : ''}`
 
 export function SignInPage() {
   const { state, signIn } = useAuth()
@@ -33,14 +30,10 @@ export function SignInPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [formError, setFormError] = useState<string>()
   const [submitting, setSubmitting] = useState(false)
-  const summaryRef = useRef<HTMLDivElement>(null)
+  // Bumped on every failed attempt so the error summary takes focus again.
+  const [failedSubmits, setFailedSubmits] = useState(0)
 
   const hasErrors = formError !== undefined || Object.keys(fieldErrors).length > 0
-
-  // Move focus to the error summary so screen reader and keyboard users hear what went wrong.
-  useEffect(() => {
-    if (hasErrors) summaryRef.current?.focus()
-  }, [hasErrors, fieldErrors, formError])
 
   useEffect(() => {
     document.title = `${hasErrors ? 'Error: ' : ''}Sign in - MPFT Clinic Space`
@@ -56,7 +49,10 @@ export function SignInPage() {
 
     const errors = validate(email, password)
     setFieldErrors(errors)
-    if (Object.keys(errors).length > 0) return
+    if (Object.keys(errors).length > 0) {
+      setFailedSubmits((n) => n + 1)
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -64,6 +60,7 @@ export function SignInPage() {
       navigate(returnUrl, { replace: true })
     } catch (error) {
       setPassword('')
+      setFailedSubmits((n) => n + 1)
       if (error instanceof ApiError && error.status === 401) {
         setFormError(error.problem?.detail ?? 'Invalid email or password.')
       } else if (error instanceof ApiError && error.status === 400 && error.problem?.errors) {
@@ -80,46 +77,25 @@ export function SignInPage() {
     }
   }
 
-  const fieldErrorList = (Object.entries(fieldErrors) as [Field, string | undefined][]).filter(
-    (entry): entry is [Field, string] => entry[1] !== undefined,
-  )
+  const summaryErrors: SummaryError[] = (['email', 'password'] as const).flatMap((field) => {
+    const message = fieldErrors[field]
+    return message ? [{ target: field, message }] : []
+  })
 
   return (
     <div className="max-w-xl">
-      {hasErrors && (
-        <div
-          ref={summaryRef}
-          tabIndex={-1}
-          role="alert"
-          aria-labelledby="error-summary-title"
-          className="mb-6 border-4 border-nhs-red bg-white p-4 focus:outline-none"
-        >
-          <h2 id="error-summary-title" className="mb-2 text-xl font-bold">
-            There is a problem
-          </h2>
-          <ul className="list-none space-y-1">
-            {formError && <li className="font-semibold text-nhs-red">{formError}</li>}
-            {fieldErrorList.map(([field, message]) => (
-              <li key={field}>
-                <a href={`#${field}`} className="font-semibold text-nhs-red underline">
-                  {message}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {hasErrors && <ErrorSummary formError={formError} errors={summaryErrors} focusKey={failedSubmits} />}
 
-      <h1 className="mb-2 text-3xl font-bold">Sign in</h1>
+      <h1 className="page-title mb-2">Sign in</h1>
       <p className="mb-6">Sign in with your NHS email address and password.</p>
 
       <form noValidate onSubmit={handleSubmit} className="space-y-6">
         <div>
-          <label htmlFor="email" className="mb-1 block font-semibold">
+          <label htmlFor="email" className="label">
             Email address
           </label>
           {fieldErrors.email && (
-            <p id="email-error" className="mb-1 font-semibold text-nhs-red">
+            <p id="email-error" className="field-error">
               <span className="sr-only">Error:</span> {fieldErrors.email}
             </p>
           )}
@@ -138,11 +114,11 @@ export function SignInPage() {
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1 block font-semibold">
+          <label htmlFor="password" className="label">
             Password
           </label>
           {fieldErrors.password && (
-            <p id="password-error" className="mb-1 font-semibold text-nhs-red">
+            <p id="password-error" className="field-error">
               <span className="sr-only">Error:</span> {fieldErrors.password}
             </p>
           )}
@@ -162,7 +138,7 @@ export function SignInPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="rounded bg-nhs-green px-5 py-2 font-semibold text-white shadow-[0_4px_0_#00401e] hover:bg-[#00662f] disabled:opacity-60"
+          className="btn btn-green"
         >
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>

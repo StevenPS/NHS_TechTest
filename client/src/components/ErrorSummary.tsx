@@ -29,13 +29,13 @@ export function ErrorSummary({ formError, errors, focusKey }: ErrorSummaryProps)
       tabIndex={-1}
       role="alert"
       aria-labelledby="error-summary-title"
-      className="mb-6 border-4 border-nhs-red bg-white p-4 focus:outline-none"
+      className="notice notice-error"
     >
-      <h2 id="error-summary-title" className="mb-2 text-xl font-bold">
+      <h2 id="error-summary-title" className="section-title mb-2">
         There is a problem
       </h2>
       <ul className="list-none space-y-1">
-        {formError && <li className="font-semibold text-nhs-red">{formError}</li>}
+        {formError && <li className="alert-text">{formError}</li>}
         {errors.map(({ target, message }) => (
           <li key={target}>
             <a
@@ -45,7 +45,7 @@ export function ErrorSummary({ formError, errors, focusKey }: ErrorSummaryProps)
                 event.preventDefault()
                 document.getElementById(target)?.focus()
               }}
-              className="font-semibold text-nhs-red underline"
+              className="alert-text underline"
             >
               {message}
             </a>

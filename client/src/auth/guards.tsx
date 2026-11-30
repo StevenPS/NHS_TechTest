@@ -36,7 +36,7 @@ export function RequireRole({ roles, children }: { roles: readonly Role[]; child
   if (!roles.includes(state.user.role)) {
     return (
       <>
-        <h1 className="mb-4 text-3xl font-bold">You do not have access to this page</h1>
+        <h1 className="page-title mb-4">You do not have access to this page</h1>
         <p>This page is only available to: {roles.join(', ')}.</p>
       </>
     )

@@ -20,59 +20,45 @@ export function RequestsTable({ requests, caption, detailPath, showRequester = f
   return (
     // Scrolls sideways on narrow screens rather than squashing the columns.
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse bg-white text-left">
+      <table className="data-table">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr className="border-b-2 border-slate-600">
-            <th scope="col" className="px-3 py-2">
-              Request
-            </th>
-            {showRequester && (
-              <th scope="col" className="px-3 py-2">
-                Requester
-              </th>
-            )}
-            <th scope="col" className="px-3 py-2">
-              Location
-            </th>
-            <th scope="col" className="px-3 py-2">
-              When
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Status
-            </th>
-            <th scope="col" className="px-3 py-2">
-              Submitted
-            </th>
+            <th scope="col">Request</th>
+            {showRequester && <th scope="col">Requester</th>}
+            <th scope="col">Location</th>
+            <th scope="col">When</th>
+            <th scope="col">Status</th>
+            <th scope="col">Submitted</th>
           </tr>
         </thead>
         <tbody>
           {requests.map((request) => (
             <tr key={request.id} className="border-b border-slate-200 align-top">
-              <th scope="row" className="px-3 py-3 font-normal">
-                <Link to={detailPath(request.id)} className="font-semibold text-nhs-blue underline">
+              <th scope="row" className="font-normal">
+                <Link to={detailPath(request.id)} className="link">
                   <span className="sr-only">View request </span>#{request.id}
                 </Link>
               </th>
               {showRequester && hasRequester(request) && (
-                <td className="px-3 py-3">
+                <td>
                   <span className="font-semibold">{request.requesterName}</span>
                   <br />
                   <span className="break-all text-slate-600">{request.requesterEmail}</span>
                 </td>
               )}
-              <td className="px-3 py-3">
+              <td>
                 <span className="font-semibold">{request.buildingName}</span>
                 <br />
                 <span className="text-slate-600">
                   {request.siteName}, {request.regionName}
                 </span>
               </td>
-              <td className="px-3 py-3">{formatDateTimeRange(request.start, request.end)}</td>
-              <td className="px-3 py-3">
+              <td>{formatDateTimeRange(request.start, request.end)}</td>
+              <td>
                 <StatusBadge status={request.status} />
               </td>
-              <td className="px-3 py-3">{formatDateTime(request.createdAt)}</td>
+              <td>{formatDateTime(request.createdAt)}</td>
             </tr>
           ))}
         </tbody>
