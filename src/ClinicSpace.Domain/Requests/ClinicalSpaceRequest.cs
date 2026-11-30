@@ -37,6 +37,12 @@ public class ClinicalSpaceRequest : IAuditable
 
     public RequestStatus Status { get; set; }
 
+    /// <summary>The administrator who accepted or rejected the request (an AspNetUsers id); null until decided.</summary>
+    public string? DecidedByUserId { get; set; }
+
+    /// <summary>When the request was accepted or rejected; null until decided.</summary>
+    public DateTimeOffset? DecidedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? UpdatedAt { get; set; }

@@ -1,7 +1,9 @@
 using ClinicSpace.Domain.Auth;
+using ClinicSpace.Domain.Email;
 using ClinicSpace.Domain.Health;
 using ClinicSpace.Domain.Locations;
 using ClinicSpace.Domain.Requests;
+using ClinicSpace.Infrastructure.Email;
 using ClinicSpace.Infrastructure.Health;
 using ClinicSpace.Infrastructure.Identity;
 using ClinicSpace.Infrastructure.Locations;
@@ -40,6 +42,9 @@ public static class DependencyInjection
         services.AddScoped<LocationDevDataSeeder>();
         services.AddScoped<IRequestService, RequestService>();
         services.AddScoped<IAdminRequestService, AdminRequestService>();
+
+        services.Configure<FileEmailSenderOptions>(configuration.GetSection(FileEmailSenderOptions.SectionName));
+        services.AddSingleton<IEmailSender, FileEmailSender>();
 
         services.AddClinicSpaceIdentity();
 

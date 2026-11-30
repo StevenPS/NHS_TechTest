@@ -1,10 +1,16 @@
+using ClinicSpace.Domain.Email;
 using ClinicSpace.Domain.Requests;
 using ClinicSpace.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ClinicSpace.Infrastructure.Requests;
 
-public sealed class AdminRequestService(AppDbContext db) : IAdminRequestService
+public sealed class AdminRequestService(
+    AppDbContext db,
+    TimeProvider timeProvider,
+    IEmailSender emailSender,
+    ILogger<AdminRequestService> logger) : IAdminRequestService
 {
     public async Task<IReadOnlyList<AdminRequestSummaryDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await (
@@ -29,4 +35,16 @@ public sealed class AdminRequestService(AppDbContext db) : IAdminRequestService
                     CreatedAt = r.CreatedAt,
                 })
             .ToListAsync(cancellationToken);
+
+    // TODO (Step 6, green): check Submitted + stamp, record the decision, save, then email the requester.
+    public Task<DecisionOutcome> DecideAsync(
+        int id,
+        RequestDecision decision,
+        Guid concurrencyStamp,
+        string adminId,
+        CancellationToken cancellationToken = default)
+    {
+        _ = (timeProvider, emailSender, logger);
+        throw new NotImplementedException();
+    }
 }
