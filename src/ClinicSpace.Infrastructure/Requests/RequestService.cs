@@ -116,6 +116,8 @@ public sealed class RequestService(AppDbContext db, TimeProvider timeProvider) :
                 join b in db.Buildings on r.BuildingId equals b.Id
                 join s in db.Sites on b.SiteId equals s.Id
                 join g in db.Regions on s.RegionId equals g.Id
+                join d in db.Users on r.DecidedByUserId equals d.Id into deciders
+                from d in deciders.DefaultIfEmpty()
                 select new RequestDetailDto
                 {
                     Id = r.Id,
@@ -136,6 +138,8 @@ public sealed class RequestService(AppDbContext db, TimeProvider timeProvider) :
                     TermsAcceptedAt = r.TermsAcceptedAt,
                     CreatedAt = r.CreatedAt,
                     UpdatedAt = r.UpdatedAt,
+                    DecidedByName = d == null ? null : d.FullName,
+                    DecidedAt = r.DecidedAt,
                     ConcurrencyStamp = r.ConcurrencyStamp,
                 })
             .SingleOrDefaultAsync(cancellationToken);

@@ -379,6 +379,40 @@ public sealed class RequestServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetByIdAsync_Decided_IncludesWhoDecidedAndWhen()
+    {
+        var seeded = await SeedRequestAsync(_requester);
+        var decidedAt = Now.AddHours(1);
+        await using (var context = _database.CreateContext())
+        {
+            var request = await context.Requests.SingleAsync(r => r.Id == seeded.Id, TestContext.Current.CancellationToken);
+            request.Status = RequestStatus.Accepted;
+            request.DecidedByUserId = _admin.Id;
+            request.DecidedAt = decidedAt;
+            await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var detail = await GetByIdAsync(seeded.Id, Viewer(_requester, Roles.Requester));
+
+        Assert.NotNull(detail);
+        Assert.Equal(RequestStatus.Accepted, detail.Status);
+        Assert.Equal("Sam Patel", detail.DecidedByName);
+        Assert.Equal(decidedAt, detail.DecidedAt);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_NotDecided_HasNoDecisionDetails()
+    {
+        var seeded = await SeedRequestAsync(_requester);
+
+        var detail = await GetByIdAsync(seeded.Id, Viewer(_requester, Roles.Requester));
+
+        Assert.NotNull(detail);
+        Assert.Null(detail.DecidedByName);
+        Assert.Null(detail.DecidedAt);
+    }
+
+    [Fact]
     public async Task GetByIdAsync_UnknownId_ReturnsNull()
     {
         var detail = await GetByIdAsync(UnknownRequestId, Viewer(_admin, Roles.Admin));

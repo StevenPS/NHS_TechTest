@@ -1,9 +1,10 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
-import { ApiError } from '../api/client'
-import { requestPaths, type RequestDetail } from '../api/requests'
+import { ApiError, getJson } from '../api/client'
+import { decideRequest, requestPaths, type RequestDecision, type RequestDetail } from '../api/requests'
 import { useJson } from '../api/useJson'
 import { useAuth } from '../auth/authContext'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { StatusBadge } from '../components/StatusBadge'
 import { formatDateTime, formatDateTimeRange } from '../format/dateTime'
 
@@ -37,34 +38,124 @@ function NotFound() {
   )
 }
 
+const decisionText = {
+  accept: { verb: 'Accept', past: 'accepted', button: 'bg-nhs-green' },
+  reject: { verb: 'Reject', past: 'rejected', button: 'bg-nhs-red' },
+} as const satisfies Record<RequestDecision, unknown>
+
+/** What happened to the last decision the admin tried, shown at the top of the page. */
+type Notice = { kind: 'decided'; decision: RequestDecision; requesterName: string } | { kind: 'conflict' }
+
 /**
- * Accept and reject, shown to admins so the page has its final shape. Disabled until decisions can be
- * recorded; the note says why, because a disabled button cannot be focused to find out.
+ * Accept and reject buttons for a submitted request. Each asks for confirmation first, because the
+ * requester is emailed straight away and the decision cannot be changed.
  */
-function DecisionActions() {
-  const buttonClass = 'rounded px-5 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50'
+function DecisionActions({ request, onSettled }: { request: RequestDetail; onSettled: (notice: Notice) => void }) {
+  const [pending, setPending] = useState<RequestDecision>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
+
+  const close = () => {
+    setPending(undefined)
+    setError(undefined)
+  }
+
+  const confirm = async () => {
+    if (!pending) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      await decideRequest(request.id, pending, request.concurrencyStamp)
+      close()
+      onSettled({ kind: 'decided', decision: pending, requesterName: request.requesterName })
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 409) {
+        close()
+        onSettled({ kind: 'conflict' })
+      } else {
+        setError('The decision could not be saved. Try again.')
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const buttonClass = 'rounded px-5 py-2 font-semibold text-white'
+  const text = pending && decisionText[pending]
 
   return (
     <section aria-labelledby="decision-heading" className="mb-8 rounded border border-slate-200 bg-white p-4">
       <h2 id="decision-heading" className="mb-2 text-xl font-bold">
         Decision
       </h2>
-      <p id="decision-note" className="mb-4 text-slate-600">
-        Accepting and rejecting requests is not available yet.
-      </p>
+      <p className="mb-4 text-slate-600">The requester is emailed as soon as you accept or reject.</p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled aria-describedby="decision-note" className={`${buttonClass} bg-nhs-green`}>
-          Accept
-        </button>
-        <button type="button" disabled aria-describedby="decision-note" className={`${buttonClass} bg-nhs-red`}>
-          Reject
-        </button>
+        {(['accept', 'reject'] as const).map((decision) => (
+          <button
+            key={decision}
+            type="button"
+            onClick={() => setPending(decision)}
+            className={`${buttonClass} ${decisionText[decision].button}`}
+          >
+            {decisionText[decision].verb}
+          </button>
+        ))}
       </div>
+
+      <ConfirmDialog
+        open={pending !== undefined}
+        title={text ? `${text.verb} request #${request.id}?` : ''}
+        confirmLabel={text ? `Yes, ${text.verb.toLowerCase()} request` : ''}
+        confirmClassName={text?.button ?? ''}
+        busy={busy}
+        error={error}
+        onConfirm={() => void confirm()}
+        onCancel={close}
+      >
+        <p>
+          {request.requesterName} will be emailed that their request for {request.buildingName},{' '}
+          {formatDateTimeRange(request.start, request.end)} has been {text?.past}.
+        </p>
+        <p>You cannot change a decision once it is made.</p>
+      </ConfirmDialog>
     </section>
   )
 }
 
-function Detail({ request, admin }: { request: RequestDetail; admin: boolean }) {
+/** The outcome of the admin's last decision. Takes focus so screen reader users hear it. */
+function NoticeBanner({ notice }: { notice: Notice }) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    ref.current?.focus()
+  }, [notice])
+
+  if (notice.kind === 'conflict') {
+    return (
+      <div ref={ref} tabIndex={-1} role="alert" className="mb-6 border-4 border-nhs-red bg-white p-4 focus:outline-none">
+        <h2 className="mb-1 text-xl font-bold">Nothing was changed</h2>
+        <p>Someone else has already decided or changed this request. The page now shows its current status.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div ref={ref} tabIndex={-1} role="status" className="mb-6 border-4 border-nhs-green bg-white p-4 focus:outline-none">
+      <h2 className="mb-1 text-xl font-bold">Request {decisionText[notice.decision].past}</h2>
+      <p>{notice.requesterName} has been emailed the decision.</p>
+    </div>
+  )
+}
+
+function Detail({
+  request,
+  admin,
+  onSettled,
+}: {
+  request: RequestDetail
+  admin: boolean
+  onSettled: (notice: Notice) => void
+}) {
   return (
     <>
       <h1 className="mb-2 text-3xl font-bold">Request #{request.id}</h1>
@@ -72,7 +163,19 @@ function Detail({ request, admin }: { request: RequestDetail; admin: boolean }) 
         <span>Status:</span> <StatusBadge status={request.status} />
       </p>
 
-      {admin && request.status === 'Submitted' && <DecisionActions />}
+      {admin && request.status === 'Submitted' && <DecisionActions request={request} onSettled={onSettled} />}
+
+      {request.decidedAt && (
+        <SummaryList
+          heading="Decision"
+          id="decision-details-heading"
+          rows={[
+            ['Outcome', request.status],
+            ['Decided by', request.decidedByName ?? 'Unknown'],
+            ['Decided on', formatDateTime(request.decidedAt)],
+          ]}
+        />
+      )}
 
       <SummaryList
         heading="Requester"
@@ -127,7 +230,20 @@ function Detail({ request, admin }: { request: RequestDetail; admin: boolean }) 
 /** Loads and shows one request. Keyed by id by its parent, so state never carries over between requests. */
 function RequestDetailContent({ id, admin }: { id: number; admin: boolean }) {
   const request = useJson<RequestDetail>(requestPaths.byId(id))
+  // After a decision the request is fetched again and shown in place, without a loading flash.
+  const [latest, setLatest] = useState<RequestDetail>()
+  const [notice, setNotice] = useState<Notice>()
   const notFound = request.status === 'error' && request.error instanceof ApiError && request.error.status === 404
+
+  const onSettled = async (next: Notice) => {
+    try {
+      setLatest(await getJson<RequestDetail>(requestPaths.byId(id)))
+      setNotice(next)
+    } catch {
+      // The decision itself succeeded or conflicted; only the refresh failed.
+      window.location.reload()
+    }
+  }
 
   useEffect(() => {
     if (request.status === 'ready') document.title = `Request #${id} - MPFT Clinic Space`
@@ -152,7 +268,12 @@ function RequestDetailContent({ id, admin }: { id: number; admin: boolean }) {
     )
   }
 
-  return <Detail request={request.data} admin={admin} />
+  return (
+    <>
+      {notice && <NoticeBanner notice={notice} />}
+      <Detail request={latest ?? request.data} admin={admin} onSettled={(next) => void onSettled(next)} />
+    </>
+  )
 }
 
 /**

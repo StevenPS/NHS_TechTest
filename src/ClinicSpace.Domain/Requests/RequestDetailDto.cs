@@ -42,5 +42,11 @@ public sealed record RequestDetailDto
 
     public DateTimeOffset? UpdatedAt { get; init; }
 
+    /// <summary>The administrator who accepted or rejected the request; null until decided.</summary>
+    public string? DecidedByName { get; init; }
+
+    /// <summary>When the request was accepted or rejected; null until decided.</summary>
+    public DateTimeOffset? DecidedAt { get; init; }
+
     public Guid ConcurrencyStamp { get; init; }
 }
