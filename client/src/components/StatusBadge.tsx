@@ -7,6 +7,8 @@ import type { RequestStatus } from '../api/requests'
  */
 const styles: Record<RequestStatus, string> = {
   Submitted: 'border-nhs-blue bg-[#e8f1fa] text-nhs-dark-blue',
+  Accepted: 'border-nhs-green bg-[#e6f4ec] text-[#00401e]',
+  Rejected: 'border-nhs-red bg-[#fbe9e7] text-[#6b130c]',
 }
 
 export function StatusBadge({ status }: { status: RequestStatus }) {

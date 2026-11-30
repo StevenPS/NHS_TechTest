@@ -4,4 +4,6 @@ namespace ClinicSpace.Domain.Requests;
 public enum RequestStatus
 {
     Submitted = 0,
+    Accepted = 1,
+    Rejected = 2,
 }

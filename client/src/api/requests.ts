@@ -29,7 +29,7 @@ export const requestLimits = {
 export const createRequest = (body: CreateRequestBody) => sendJson<{ id: number }>('POST', '/api/requests', body)
 
 /** Where a request is in its lifecycle, as the API names it. */
-export type RequestStatus = 'Submitted'
+export type RequestStatus = 'Submitted' | 'Accepted' | 'Rejected'
 
 /** One row of `GET /api/requests/mine`. Dates are ISO 8601 strings with an offset. */
 export interface RequestSummary {
@@ -69,8 +69,23 @@ export interface RequestDetail {
   termsAcceptedAt: string
   createdAt: string
   updatedAt: string | null
+  /** The admin who accepted or rejected the request; null until decided. */
+  decidedByName: string | null
+  /** When the request was accepted or rejected; null until decided. */
+  decidedAt: string | null
   concurrencyStamp: string
 }
+
+/** What an admin can decide about a submitted request. */
+export type RequestDecision = 'accept' | 'reject'
+
+/**
+ * Accepts or rejects a submitted request (admins only) and emails the requester. `concurrencyStamp` is
+ * the one from the request the admin was shown: a 409 {@link ApiError} means the request was already
+ * decided or changed since.
+ */
+export const decideRequest = (id: number, decision: RequestDecision, concurrencyStamp: string) =>
+  sendJson('POST', `/api/admin/requests/${id}/${decision}`, { concurrencyStamp })
 
 export const requestPaths = {
   /** The signed-in requester's requests, newest first. */
