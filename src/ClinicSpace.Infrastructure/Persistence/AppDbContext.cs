@@ -63,6 +63,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 .OnDelete(DeleteBehavior.Restrict);
             request.HasOne<Building>().WithMany().HasForeignKey(r => r.BuildingId)
                 .OnDelete(DeleteBehavior.Restrict);
+            request.HasOne<AppUser>().WithMany().HasForeignKey(r => r.DecidedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             request.HasIndex(r => r.Status);
         });

@@ -100,3 +100,11 @@ Tests cover the services only (no controller or HTTP tests). They need no databa
 - **CSRF:** the SPA calls `GET /api/auth/antiforgery`, which sets a readable `XSRF-TOKEN` cookie, and echoes it in an `X-XSRF-TOKEN` header. A global filter rejects any POST/PUT/PATCH/DELETE without a valid token (`400`), login included. The token is tied to the user, so the SPA gets a fresh one after signing in or out.
 - **Endpoints:** `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
 - **SPA:** every page except `/sign-in` needs a signed-in user; `<RequireRole>` guards role-only pages. After sign-in the user returns to the page they asked for, but only if it is a path on this site.
+
+### Accepting and rejecting requests
+
+- **Endpoints:** `POST /api/admin/requests/{id}/accept` and `/reject` (admins only), with the request's `concurrencyStamp` in the body. Success is `204`. A request that is already decided, or that changed since the admin loaded it, is a `409` ProblemDetails; an unknown id is a `404`.
+- **Optimistic concurrency:** each decision replaces the request's `ConcurrencyStamp`, which is an EF Core concurrency token, so if two admins decide the same request the first one wins and the second gets a `409`.
+- **Email is written to a file, not sent.** `FileEmailSender` writes each email as an `.eml` file (open it in any mail client) to `dev-emails/`, relative to the API's working directory (`src/ClinicSpace.Api/dev-emails` when run with `dotnet run`), and logs the path. Set `Email:Directory` and `Email:From` to change them. The handout accepts a file. There is no SMTP sender: a live deployment would add one behind `IEmailSender` (for example NHSmail SMTP or GOV.UK Notify).
+- **Email after save, not in the transaction.** The decision is saved first and the email sent afterwards. If sending fails, the error is logged and the decision stands, so the requester may not be told. A production system would write an outbox row in the same transaction and send it from a background worker with retries.
+- **Times in emails are UK time** (Europe/London), so a summer booking stored as 09:00 UTC reads 10:00.
