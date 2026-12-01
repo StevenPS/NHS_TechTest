@@ -2,8 +2,6 @@
 
 @theme {
   --color-nhs-blue: #005eb8;
-  --color-nhs-blue-hover: #004d99;
-  --color-nhs-blue-shadow: #002f5c;
   --color-nhs-dark-blue: #003087;
   --color-nhs-pale-blue: #e8f1fa;
 
@@ -45,15 +43,12 @@
     @apply font-semibold text-nhs-blue underline;
   }
 
-  /* Buttons, and links that look like buttons. Add a colour: btn-green, btn-blue, btn-red or btn-outline. */
+  /* Buttons, and links that look like buttons. Add a colour: btn-green, btn-red or btn-outline. */
   .btn {
     @apply inline-block rounded px-5 py-2 font-semibold no-underline disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-green {
     @apply bg-nhs-green text-white shadow-[0_4px_0_var(--color-nhs-dark-green)] hover:bg-nhs-green-hover;
-  }
-  .btn-blue {
-    @apply bg-nhs-blue text-white shadow-[0_4px_0_var(--color-nhs-blue-shadow)] hover:bg-nhs-blue-hover;
   }
   .btn-red {
     @apply bg-nhs-red text-white shadow-[0_4px_0_var(--color-nhs-dark-red)] hover:bg-nhs-red-hover;

@@ -32,7 +32,7 @@ export function HomePage() {
       )}
 
       {user.role === 'Admin' && (
-        <Link to="/admin/requests" className="btn btn-blue">
+        <Link to="/admin/requests" className="btn btn-green">
           View all requests
         </Link>
       )}
