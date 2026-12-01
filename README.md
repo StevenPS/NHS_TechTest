@@ -4,6 +4,19 @@ An internal web app for staff to request clinical space, and for administrators 
 
 Requesters choose a building (Region → Site → Building), give the booking times, cost code and budget holder, and track their requests. Administrators see every request, filter and sort the list, and accept or reject each one. The requester is then emailed the decision.
 
+## Screenshots
+
+All 17 screenshots, in order with captions, are in **[docs/ClinicSpace-Screenshots.pdf](docs/ClinicSpace-Screenshots.pdf)**. The individual images are in [`docs/screenshots/`](docs/screenshots/):
+
+| Step | Screenshots |
+|---|---|
+| Sign in | [Sign in](docs/screenshots/Login.png), [failed sign-in](docs/screenshots/LoginFail.png) |
+| Create a request | [Form](docs/screenshots/RequestClinicalSpace.png), [validation errors](docs/screenshots/RequestClinicalSpaceFail.png), [submitted](docs/screenshots/RequestClinicalSpaceSuccess.png) |
+| Requester | [Home](docs/screenshots/RequesterHome.png), [My requests with statuses](docs/screenshots/MyRequests.png), [request details](docs/screenshots/RequestDetails.png) |
+| Administrator | [Home](docs/screenshots/AdminHome.png), [all requests](docs/screenshots/AllRequests.png), [filtered and sorted](docs/screenshots/AllRequestsFiltered.png), [request details](docs/screenshots/AdminRequestDetails.png) |
+| Accept or reject | [Accept dialog](docs/screenshots/AcceptRequestDialog.png), [reject dialog](docs/screenshots/RejectRequestDialog.png), [decision recorded](docs/screenshots/RequestDecisionConfirmation.png) |
+| Email notification | [`.eml` files in `dev-emails`](docs/screenshots/EmailFileOutput.png), [email opened in Outlook](docs/screenshots/Email.png) |
+
 ## Tech stack
 
 | Layer | Choice |
